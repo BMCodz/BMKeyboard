@@ -1,0 +1,28 @@
+{
+  "id": "jujutsu-sorcery",
+  "name": "Jujutsu Sorcery",
+  "author": "BMCodz",
+  "type": "color",
+  "version": "1.0.0",
+  "sizeKb": 16,
+  "license": "CC0-1.0",
+  "tags": ["anime", "manga", "curse", "purple", "dark"],
+  "previewUrl": "themes/jujutsu-sorcery/previews/preview.png",
+  "description": "Cursed purple and black with a curse-red return key.",
+  "colors": {
+    "keyboardBackground": "#0D0614",
+    "keyFace": "#3B1D5E",
+    "keyLabel": "#F2E9FF",
+    "accentBlue": "#7B2CBF",
+    "panelHighlight": "#2A1245",
+    "returnKey": "#D00000",
+    "suggestionBar": "#120820",
+    "keyBackgroundPressed": "#4E2A78",
+    "modifierKey": "#241038",
+    "textSecondary": "#B49BD6",
+    "suggestionText": "#E8D9FF",
+    "bottomIcon": "#B49BD6",
+    "returnKeyText": "#FFFFFF",
+    "separator": "#4B2A6B"
+  }
+}

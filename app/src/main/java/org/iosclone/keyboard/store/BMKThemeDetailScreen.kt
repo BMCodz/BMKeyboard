@@ -32,6 +32,11 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -40,6 +45,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import org.iosclone.keyboard.settings.KeyboardPreferences
 import org.iosclone.keyboard.settings.ui.KeyboardPreview
 import org.iosclone.keyboard.theme.AppearanceStore
@@ -66,6 +73,28 @@ fun BMKThemeDetailScreen(
     val prefs = KeyboardPreferences(context)
     val appearance = AppearanceStore(context).load()
 
+    var previewBgBitmap by remember { mutableStateOf<android.graphics.Bitmap?>(null) }
+    var previewKeyFaceBitmap by remember { mutableStateOf<android.graphics.Bitmap?>(null) }
+    LaunchedEffect(theme.id) {
+        val loaded = withContext(Dispatchers.IO) {
+            // The theme passed in comes from the remote catalogue, so an installed copy is
+            // the only place that knows the downloaded local file paths.
+            val installedTheme = BMKThemeRepository.bmkFindInstalled(context, theme.id)
+            val bgLocal = installedTheme?.localBackgroundPath ?: theme.localBackgroundPath
+            val keyLocal = installedTheme?.localKeyFacePath ?: theme.localKeyFacePath
+            fun localBitmap(path: String?): android.graphics.Bitmap? =
+                path?.takeIf { it.isNotBlank() && java.io.File(it).exists() }
+                    ?.let { android.graphics.BitmapFactory.decodeFile(it) }
+            val bg = localBitmap(bgLocal)
+                ?: theme.images?.backgroundUrl?.let { bmkDownloadBitmap(it) }
+            val keyFace = localBitmap(keyLocal)
+                ?: theme.images?.keyFaceUrl?.let { bmkDownloadBitmap(it) }
+            bg to keyFace
+        }
+        previewBgBitmap = loaded.first
+        previewKeyFaceBitmap = loaded.second
+    }
+
     Column(Modifier.fillMaxSize().background(bg)) {
         Row(
             Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 8.dp),
@@ -89,7 +118,9 @@ fun BMKThemeDetailScreen(
             KeyboardPreview(
                 prefs = prefs,
                 config = appearance,
-                overrideTheme = resolvedTheme
+                overrideTheme = resolvedTheme,
+                overrideBackgroundBitmap = previewBgBitmap,
+                overrideKeyFaceBitmap = previewKeyFaceBitmap
             )
             Spacer(Modifier.height(20.dp))
 
@@ -179,3 +210,17 @@ private fun InfoRow(label: String, value: String, dark: Boolean) {
         Text(value, color = textPrimary, fontSize = 15.sp)
     }
 }
+
+/** Small bitmap loader for store previews (this project has no Coil dependency). */
+private fun bmkDownloadBitmap(url: String): android.graphics.Bitmap? = runCatching {
+    val conn = (java.net.URL(url).openConnection() as java.net.HttpURLConnection).apply {
+        connectTimeout = 15_000
+        readTimeout = 30_000
+        instanceFollowRedirects = true
+    }
+    try {
+        conn.inputStream.use { android.graphics.BitmapFactory.decodeStream(it) }
+    } finally {
+        runCatching { conn.disconnect() }
+    }
+}.getOrNull()

@@ -1,0 +1,28 @@
+{
+  "id": "powerpuff-bubbles",
+  "name": "Powerpuff Bubbles",
+  "author": "BMCodz",
+  "type": "color",
+  "version": "1.0.0",
+  "sizeKb": 14,
+  "license": "CC0-1.0",
+  "tags": ["cartoon", "girls", "pastel", "blue", "pink"],
+  "previewUrl": "themes/powerpuff-bubbles/previews/preview.png",
+  "description": "Sky blue keys with pastel pink and pastel green accents.",
+  "colors": {
+    "keyboardBackground": "#EAF6FF",
+    "keyFace": "#9BD7F5",
+    "keyLabel": "#1E3A5F",
+    "accentBlue": "#FF9EC4",
+    "panelHighlight": "#FFFFFF",
+    "returnKey": "#8FE3C0",
+    "suggestionBar": "#F3FAFF",
+    "keyBackgroundPressed": "#B7E4F9",
+    "modifierKey": "#C9EDFB",
+    "textSecondary": "#5A7A99",
+    "suggestionText": "#1E3A5F",
+    "bottomIcon": "#5A7A99",
+    "returnKeyText": "#1E3A5F",
+    "separator": "#C9EDFB"
+  }
+}

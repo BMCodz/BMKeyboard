@@ -1,0 +1,28 @@
+{
+  "id": "superman-steel",
+  "name": "Superman Steel",
+  "author": "BMCodz",
+  "type": "color",
+  "version": "1.0.0",
+  "sizeKb": 16,
+  "license": "CC0-1.0",
+  "tags": ["superhero", "superman", "blue", "red", "steel"],
+  "previewUrl": "themes/superman-steel/previews/preview.png",
+  "description": "Krypton steel blue and red with a yellow crest accent.",
+  "colors": {
+    "keyboardBackground": "#0A1F4D",
+    "keyFace": "#1E4FA8",
+    "keyLabel": "#FFFFFF",
+    "accentBlue": "#D32F2F",
+    "panelHighlight": "#123A7A",
+    "returnKey": "#D32F2F",
+    "suggestionBar": "#081838",
+    "keyBackgroundPressed": "#2F65C8",
+    "modifierKey": "#173A78",
+    "textSecondary": "#A9C4E8",
+    "suggestionText": "#FFF1C1",
+    "bottomIcon": "#F2C230",
+    "returnKeyText": "#FFFFFF",
+    "separator": "#2A4F8F"
+  }
+}

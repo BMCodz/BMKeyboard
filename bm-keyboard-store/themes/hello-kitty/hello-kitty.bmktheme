@@ -1,0 +1,28 @@
+{
+  "id": "hello-kitty",
+  "name": "Hello Kitty",
+  "author": "BMCodz",
+  "type": "color",
+  "version": "1.0.0",
+  "sizeKb": 14,
+  "license": "CC0-1.0",
+  "tags": ["cartoon", "girls", "white", "pink", "kawaii"],
+  "previewUrl": "themes/hello-kitty/previews/preview.png",
+  "description": "Crisp white and soft pink with a red bow return key.",
+  "colors": {
+    "keyboardBackground": "#FFFFFF",
+    "keyFace": "#FFE4EE",
+    "keyLabel": "#3A2A30",
+    "accentBlue": "#E60039",
+    "panelHighlight": "#FFFFFF",
+    "returnKey": "#E60039",
+    "suggestionBar": "#FFF0F5",
+    "keyBackgroundPressed": "#FFD1E0",
+    "modifierKey": "#FFC2D6",
+    "textSecondary": "#B07080",
+    "suggestionText": "#3A2A30",
+    "bottomIcon": "#D6336C",
+    "returnKeyText": "#FFFFFF",
+    "separator": "#FFC2D6"
+  }
+}

@@ -7,7 +7,7 @@
   "sizeKb": 14,
   "license": "CC0-1.0",
   "tags": ["anime", "sakura", "pink", "japanese", "kawaii"],
-  "previewUrl": "https://raw.githubusercontent.com/BMCodz/bm-keyboard-store/main/previews/sakura-blossom.png",
+  "previewUrl": "themes/sakura-blossom/previews/preview.png",
   "description": "Cherry blossom pink inspired by spring in Japan. Delicate, feminine and anime-friendly.",
   "colors": {
     "keyboardBackground": "#FFF5F7",

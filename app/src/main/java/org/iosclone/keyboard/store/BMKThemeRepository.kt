@@ -64,7 +64,7 @@ object BMKThemeRepository {
             sizeKb = o.optInt("sizeKb", 0),
             license = o.optString("license", "CC0-1.0"),
             tags = o.optJSONArray("tags").bmkToStringList(),
-            previewUrl = o.optString("previewUrl", null),
+            previewUrl = bmkResolveUrl(baseUrl, o.optString("previewUrl", null)),
             description = o.optString("description", ""),
             colors = BMKThemeColors(
                 keyboardBackground = colorsObj.optString("keyboardBackground", "#000000"),
@@ -73,12 +73,19 @@ object BMKThemeRepository {
                 accentBlue = colorsObj.optString("accentBlue", "#0A84FF"),
                 panelHighlight = colorsObj.optString("panelHighlight", "#3A3A3C"),
                 returnKey = colorsObj.optString("returnKey", "#0A84FF"),
-                suggestionBar = colorsObj.optString("suggestionBar", "#1C1C1E")
+                suggestionBar = colorsObj.optString("suggestionBar", "#1C1C1E"),
+                keyBackgroundPressed = colorsObj.optString("keyBackgroundPressed", null),
+                modifierKey = colorsObj.optString("modifierKey", null),
+                textSecondary = colorsObj.optString("textSecondary", null),
+                suggestionText = colorsObj.optString("suggestionText", null),
+                bottomIcon = colorsObj.optString("bottomIcon", null),
+                returnKeyText = colorsObj.optString("returnKeyText", null),
+                separator = colorsObj.optString("separator", null)
             ),
             images = imagesObj?.let {
                 BMKThemeImages(
-                    keyFaceUrl = it.optString("keyFaceUrl", null),
-                    backgroundUrl = it.optString("backgroundUrl", null)
+                    keyFaceUrl = bmkResolveUrl(baseUrl, it.optString("keyFaceUrl", null)),
+                    backgroundUrl = bmkResolveUrl(baseUrl, it.optString("backgroundUrl", null))
                 )
             }
         )
@@ -195,6 +202,19 @@ object BMKThemeRepository {
         return (0 until length()).mapNotNull { optString(it, null) }
     }
 
+    /**
+     * Theme files use paths relative to the manifest's baseUrl ("themes/<id>/images/…"),
+     * just like the manifest's own theme paths. bmkInstall downloads these directly, so
+     * they must be absolute by the time the theme reaches it; an already-absolute URL is
+     * left untouched.
+     */
+    private fun bmkResolveUrl(baseUrl: String, path: String?): String? {
+        if (path.isNullOrBlank()) return path
+        if (path.startsWith("http://") || path.startsWith("https://")) return path
+        if (baseUrl.isBlank()) return path
+        return baseUrl.trimEnd('/') + "/" + path.trimStart('/')
+    }
+
     private fun bmkParseTheme(json: String): BMKTheme {
         val o = JSONObject(json)
         val c = o.optJSONObject("colors") ?: JSONObject()
@@ -217,7 +237,14 @@ object BMKThemeRepository {
                 accentBlue = c.optString("accentBlue", "#0A84FF"),
                 panelHighlight = c.optString("panelHighlight", "#3A3A3C"),
                 returnKey = c.optString("returnKey", "#0A84FF"),
-                suggestionBar = c.optString("suggestionBar", "#1C1C1E")
+                suggestionBar = c.optString("suggestionBar", "#1C1C1E"),
+                keyBackgroundPressed = c.optString("keyBackgroundPressed", null),
+                modifierKey = c.optString("modifierKey", null),
+                textSecondary = c.optString("textSecondary", null),
+                suggestionText = c.optString("suggestionText", null),
+                bottomIcon = c.optString("bottomIcon", null),
+                returnKeyText = c.optString("returnKeyText", null),
+                separator = c.optString("separator", null)
             ),
             images = img?.let {
                 BMKThemeImages(
@@ -250,6 +277,13 @@ object BMKThemeRepository {
             put("panelHighlight", t.colors.panelHighlight)
             put("returnKey", t.colors.returnKey)
             put("suggestionBar", t.colors.suggestionBar)
+            t.colors.keyBackgroundPressed?.let { put("keyBackgroundPressed", it) }
+            t.colors.modifierKey?.let { put("modifierKey", it) }
+            t.colors.textSecondary?.let { put("textSecondary", it) }
+            t.colors.suggestionText?.let { put("suggestionText", it) }
+            t.colors.bottomIcon?.let { put("bottomIcon", it) }
+            t.colors.returnKeyText?.let { put("returnKeyText", it) }
+            t.colors.separator?.let { put("separator", it) }
         })
         t.images?.let { img ->
             put("images", JSONObject().apply {

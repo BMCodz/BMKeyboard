@@ -7,7 +7,7 @@
   "sizeKb": 24,
   "license": "CC0-1.0",
   "tags": ["dark", "neon", "retro"],
-  "previewUrl": "https://raw.githubusercontent.com/BMCodz/bm-keyboard-store/main/previews/synthwave.png",
+  "previewUrl": "themes/synthwave-highway/previews/preview.png",
   "description": "A neon cyberpunk highway. Purple and cyan glow across every key.",
    "colors": {
     "keyboardBackground": "#130821",

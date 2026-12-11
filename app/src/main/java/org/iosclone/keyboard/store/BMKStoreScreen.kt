@@ -11,7 +11,9 @@ package org.iosclone.keyboard.store
 
 import android.app.Activity
 import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
@@ -34,12 +36,13 @@ import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.CircularProgressIndicator
@@ -61,6 +64,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.TextStyle
@@ -496,56 +501,65 @@ private fun BMKThemeCard(
     val card = if (dark) Color(0xFF1C1C1E) else Color.White
     val textPrimary = if (dark) Color.White else Color.Black
     val textSecondary = if (dark) Color(0xFF8E8E93) else Color(0xFF6C6C70)
-    
+    val borderColor = if (dark) Color.White.copy(alpha = 0.10f) else Color.Black.copy(alpha = 0.07f)
+
     Column(
         Modifier
-            .clip(RoundedCornerShape(12.dp))
+            .clip(RoundedCornerShape(14.dp))
             .background(card)
+            .border(1.dp, borderColor, RoundedCornerShape(14.dp))
             .clickable { onClick() }
     ) {
         Box(
             Modifier
                 .fillMaxWidth()
-                .height(140.dp)
+                .height(90.dp)
                 .background(bmkParseHex(theme.colors.keyboardBackground))
         ) {
-            // Centered mini preview to prevent cropping
             BMKLivePreview(
                 theme = theme,
                 modifier = Modifier
                     .fillMaxSize()
-                    .padding(12.dp)
+                    .padding(8.dp)
             )
-            
-            // Install button (small top right)
+
+            // Subtle install / installed action in the top-right corner.
             Box(
                 Modifier
                     .align(Alignment.TopEnd)
-                    .padding(8.dp)
-                    .size(28.dp)
-                    .clip(RoundedCornerShape(14.dp))
-                    .background(if (installed) Color(0xFF34C759) else Color.Black.copy(alpha = 0.3f))
+                    .padding(6.dp)
+                    .size(24.dp)
+                    .clip(CircleShape)
+                    .background(
+                        if (installed) Color(0xFF34C759)
+                        else if (dark) Color.White.copy(alpha = 0.18f)
+                        else Color.White.copy(alpha = 0.88f)
+                    )
                     .clickable(enabled = !installing) { onInstall() },
                 contentAlignment = Alignment.Center
             ) {
                 if (installing) {
-                    CircularProgressIndicator(modifier = Modifier.size(14.dp), strokeWidth = 2.dp, color = Color.White)
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(12.dp),
+                        strokeWidth = 2.dp,
+                        color = if (dark) Color.White else Color.Black
+                    )
                 } else {
                     Icon(
-                        if (installed) Icons.Filled.Check else Icons.Filled.Refresh,
-                        contentDescription = "Install",
-                        tint = Color.White,
+                        if (installed) Icons.Filled.Check else Icons.Filled.Add,
+                        contentDescription = if (installed) "Installed" else "Install",
+                        tint = if (installed) Color.White else if (dark) Color.White else Color.Black,
                         modifier = Modifier.size(14.dp)
                     )
                 }
             }
         }
-        Column(Modifier.padding(12.dp)) {
-            Text(theme.name, color = textPrimary, fontWeight = FontWeight.Bold, fontSize = 16.sp, maxLines = 1)
-            Spacer(Modifier.height(2.dp))
+        Column(Modifier.padding(horizontal = 10.dp, vertical = 8.dp)) {
+            Text(theme.name, color = textPrimary, fontWeight = FontWeight.SemiBold, fontSize = 14.sp, maxLines = 1)
+            Spacer(Modifier.height(1.dp))
             Text(
                 "${if (theme.type == "image") "Image" else "Theme"} · ${theme.sizeKb} KB",
-                color = textSecondary, fontSize = 13.sp
+                color = textSecondary, fontSize = 11.sp, maxLines = 1
             )
         }
     }
@@ -558,9 +572,36 @@ private fun BMKLivePreview(theme: BMKTheme, modifier: Modifier = Modifier) {
     val keyFace = bmkParseHex(theme.colors.keyFace)
     val keyLabel = bmkParseHex(theme.colors.keyLabel)
     val rows = listOf("qwertyuiop", "asdfghjkl", "zxcvbnm")
-    
-    // Use a Box with contentAlignment to center it nicely
-    Box(modifier = modifier, contentAlignment = Alignment.Center) {
+    val context = LocalContext.current
+
+    // Image themes: show their real background behind the mini keys (no Coil in this project).
+    var background by remember(theme.id) { mutableStateOf<android.graphics.Bitmap?>(null) }
+    LaunchedEffect(theme.id) {
+        if (theme.type != "image") return@LaunchedEffect
+        background = withContext(Dispatchers.IO) {
+            val installed = BMKThemeRepository.bmkFindInstalled(context, theme.id)
+            val local = installed?.localBackgroundPath ?: theme.localBackgroundPath
+            if (!local.isNullOrBlank() && java.io.File(local).exists()) {
+                android.graphics.BitmapFactory.decodeFile(local)
+            } else {
+                theme.images?.backgroundUrl?.let { bmkDownloadBitmap(it) }
+            }
+        }
+    }
+
+    Box(
+        modifier = modifier.clip(RoundedCornerShape(8.dp)),
+        contentAlignment = Alignment.Center
+    ) {
+        background?.let { bmp ->
+            Image(
+                bitmap = bmp.asImageBitmap(),
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.matchParentSize()
+            )
+            Box(Modifier.matchParentSize().background(Color.Black.copy(alpha = 0.20f)))
+        }
         Column(
             verticalArrangement = Arrangement.spacedBy(4.dp),
             modifier = Modifier.fillMaxWidth()
@@ -573,7 +614,7 @@ private fun BMKLivePreview(theme: BMKTheme, modifier: Modifier = Modifier) {
                     // Add horizontal padding to give the "pyramid" shape
                     val indent = if (idx == 1) 12.dp else if (idx == 2) 24.dp else 0.dp
                     if (indent > 0.dp) Spacer(Modifier.width(indent))
-                    
+
                     row.forEach { letter ->
                         Box(
                             Modifier
@@ -606,3 +647,17 @@ private fun BMKPlaceholderPage(label: String, dark: Boolean) {
 
 private fun bmkParseHex(hex: String): Color =
     runCatching { Color(android.graphics.Color.parseColor(hex)) }.getOrDefault(Color.Black)
+
+/** Small bitmap loader for store card previews (this project has no Coil dependency). */
+private fun bmkDownloadBitmap(url: String): android.graphics.Bitmap? = runCatching {
+    val conn = (java.net.URL(url).openConnection() as java.net.HttpURLConnection).apply {
+        connectTimeout = 15_000
+        readTimeout = 30_000
+        instanceFollowRedirects = true
+    }
+    try {
+        conn.inputStream.use { android.graphics.BitmapFactory.decodeStream(it) }
+    } finally {
+        runCatching { conn.disconnect() }
+    }
+}.getOrNull()

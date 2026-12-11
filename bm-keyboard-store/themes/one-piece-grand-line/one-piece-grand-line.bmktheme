@@ -1,0 +1,28 @@
+{
+  "id": "one-piece-grand-line",
+  "name": "One Piece Grand Line",
+  "author": "BMCodz",
+  "type": "color",
+  "version": "1.0.0",
+  "sizeKb": 16,
+  "license": "CC0-1.0",
+  "tags": ["anime", "manga", "ocean", "pirate", "adventure"],
+  "previewUrl": "themes/one-piece-grand-line/previews/preview.png",
+  "description": "Warm ocean blue, sunny yellow and straw-hat beige, sailing the Grand Line.",
+  "colors": {
+    "keyboardBackground": "#0B2A4A",
+    "keyFace": "#1E5A8A",
+    "keyLabel": "#FFF6D5",
+    "accentBlue": "#FFD23F",
+    "panelHighlight": "#2E74A8",
+    "returnKey": "#E63946",
+    "suggestionBar": "#0B2A4A",
+    "keyBackgroundPressed": "#17507A",
+    "modifierKey": "#123E66",
+    "textSecondary": "#9FC9E8",
+    "suggestionText": "#FFF6D5",
+    "bottomIcon": "#FFD23F",
+    "returnKeyText": "#FFFFFF",
+    "separator": "#2E74A8"
+  }
+}

@@ -7,7 +7,7 @@
   "sizeKb": 14,
   "license": "CC0-1.0",
   "tags": ["dark", "blue", "ocean", "minimal", "elegant"],
-  "previewUrl": "https://raw.githubusercontent.com/BMCodz/bm-keyboard-store/main/previews/midnight-ocean.png",
+  "previewUrl": "themes/midnight-ocean/previews/preview.png",
   "description": "Deep midnight blue with calm ocean accents. Elegant, focused and easy on the eyes at night.",
   "colors": {
     "keyboardBackground": "#0A1628",

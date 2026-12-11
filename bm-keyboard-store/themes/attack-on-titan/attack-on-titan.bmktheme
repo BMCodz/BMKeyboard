@@ -1,0 +1,28 @@
+{
+  "id": "attack-on-titan",
+  "name": "Attack on Titan",
+  "author": "BMCodz",
+  "type": "color",
+  "version": "1.0.0",
+  "sizeKb": 16,
+  "license": "CC0-1.0",
+  "tags": ["anime", "manga", "military", "olive", "scout"],
+  "previewUrl": "themes/attack-on-titan/previews/preview.png",
+  "description": "Military olive green, dark grey and wall-brown for the Survey Corps.",
+  "colors": {
+    "keyboardBackground": "#181A14",
+    "keyFace": "#4B5320",
+    "keyLabel": "#E8E4D0",
+    "accentBlue": "#8A9A5B",
+    "panelHighlight": "#2C2E24",
+    "returnKey": "#6B4F3A",
+    "suggestionBar": "#14160F",
+    "keyBackgroundPressed": "#5A6428",
+    "modifierKey": "#2A2C20",
+    "textSecondary": "#B0B48A",
+    "suggestionText": "#E8E4D0",
+    "bottomIcon": "#B0B48A",
+    "returnKeyText": "#FFFFFF",
+    "separator": "#3A3D2E"
+  }
+}

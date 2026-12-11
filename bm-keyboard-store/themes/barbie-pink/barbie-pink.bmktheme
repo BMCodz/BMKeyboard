@@ -1,0 +1,28 @@
+{
+  "id": "barbie-pink",
+  "name": "Barbie Pink",
+  "author": "BMCodz",
+  "type": "color",
+  "version": "1.0.0",
+  "sizeKb": 14,
+  "license": "CC0-1.0",
+  "tags": ["cartoon", "girls", "pink", "bubblegum", "light"],
+  "previewUrl": "themes/barbie-pink/previews/preview.png",
+  "description": "Bright bubblegum pink with white and soft lilac highlights.",
+  "colors": {
+    "keyboardBackground": "#FFE3F1",
+    "keyFace": "#FF69B4",
+    "keyLabel": "#FFFFFF",
+    "accentBlue": "#E0218A",
+    "panelHighlight": "#FFFFFF",
+    "returnKey": "#FF1493",
+    "suggestionBar": "#FFE9F5",
+    "keyBackgroundPressed": "#FF8DC7",
+    "modifierKey": "#FFC0E0",
+    "textSecondary": "#B03070",
+    "suggestionText": "#7A1F55",
+    "bottomIcon": "#C2186B",
+    "returnKeyText": "#FFFFFF",
+    "separator": "#FFB6D9"
+  }
+}

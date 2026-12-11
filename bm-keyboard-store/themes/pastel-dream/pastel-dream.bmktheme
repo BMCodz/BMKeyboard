@@ -7,7 +7,7 @@
   "sizeKb": 14,
   "license": "CC0-1.0",
   "tags": ["pastel", "soft", "pink", "light", "kawaii"],
-  "previewUrl": "https://raw.githubusercontent.com/BMCodz/bm-keyboard-store/main/previews/pastel-dream.png",
+  "previewUrl": "themes/pastel-dream/previews/preview.png",
   "description": "Soft pastel pink vibes for gentle typing. Clean, light and kawaii — perfect for pastel lovers.",
   "colors": {
     "keyboardBackground": "#FFE5EC",

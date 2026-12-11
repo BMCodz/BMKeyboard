@@ -1,0 +1,32 @@
+{
+  "id": "minecraft-block",
+  "name": "Minecraft Block",
+  "author": "BMCodz",
+  "type": "image",
+  "version": "1.0.0",
+  "sizeKb": 190,
+  "license": "CC0-1.0",
+  "tags": ["cartoon", "game", "pixel", "blocks", "image"],
+  "previewUrl": "themes/minecraft-block/previews/preview.png",
+  "description": "Dirt-brown, grass-green and stone-grey pixel blocks.",
+  "colors": {
+    "keyboardBackground": "#1E1E1E",
+    "keyFace": "#6B4A2B",
+    "keyLabel": "#FFFFFF",
+    "accentBlue": "#5FA83D",
+    "panelHighlight": "#333333",
+    "returnKey": "#5FA83D",
+    "suggestionBar": "#151515",
+    "keyBackgroundPressed": "#7A5632",
+    "modifierKey": "#3A3A3A",
+    "textSecondary": "#B8A88A",
+    "suggestionText": "#E8E0C8",
+    "bottomIcon": "#B8A88A",
+    "returnKeyText": "#FFFFFF",
+    "separator": "#4A4A4A"
+  },
+  "images": {
+    "keyFaceUrl": "themes/minecraft-block/images/keyface.png",
+    "backgroundUrl": "themes/minecraft-block/images/background.png"
+  }
+}

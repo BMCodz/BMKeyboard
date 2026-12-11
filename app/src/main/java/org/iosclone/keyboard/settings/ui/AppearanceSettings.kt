@@ -3,6 +3,7 @@ package org.iosclone.keyboard.settings.ui
 import androidx.lifecycle.repeatOnLifecycle
 import android.content.Intent
 import android.widget.FrameLayout
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -37,6 +38,8 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -78,6 +81,10 @@ fun KeyboardPreview(
     sizeKey: Any? = null,
     /** Overrides the resolved theme (e.g. a store theme's colours). */
     overrideTheme: ThemeColors? = null,
+    /** Store preview: local/downloaded background image (null keeps the normal panel). */
+    overrideBackgroundBitmap: android.graphics.Bitmap? = null,
+    /** Store preview: local/downloaded key-face texture for image themes. */
+    overrideKeyFaceBitmap: android.graphics.Bitmap? = null,
     onKeyPicked: (String) -> Unit = {}
 )  {
     val context = LocalContext.current
@@ -85,77 +92,97 @@ fun KeyboardPreview(
     // Settings outside AppearanceConfig (background picture, space bar text, side padding).
     val tick = PreviewTick.value
     val theme = overrideTheme ?: ThemeEngine.finish(ThemeEngine.apply(themes.resolveBase(prefs.themeMode), config), config, prefs.blueAccents)
-    AndroidView(
+    Box(
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 16.dp)
-            .clip(RoundedCornerShape(26.dp)),
-        factory = { ctx ->
-            val d = ctx.resources.displayMetrics.density
-            val panel = LiquidGlassPanelDrawable(d)
-            FrameLayout(ctx).apply {
-                background = panel
-                tag = panel
-                val kv = IOSKeyboardView(ctx).apply {
-                    previewMode = true
-                    preferences = prefs
-                    layout = KeyboardLayoutFactory.createLayout(LanguageLayout.QWERTY, KeyboardMode.LOWERCASE).apply {
-                        barLeftKey = KeyType.EMOJI
-                        barShowsMic = prefs.dictationEnabled
+            .clip(RoundedCornerShape(26.dp))
+    ) {
+        if (overrideBackgroundBitmap != null) {
+            Image(
+                bitmap = overrideBackgroundBitmap.asImageBitmap(),
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.matchParentSize()
+            )
+        }
+        AndroidView(
+            modifier = Modifier.fillMaxWidth(),
+            factory = { ctx ->
+                val d = ctx.resources.displayMetrics.density
+                val panel = LiquidGlassPanelDrawable(d)
+                FrameLayout(ctx).apply {
+                    background = panel
+                    tag = panel
+                    val kv = IOSKeyboardView(ctx).apply {
+                        previewMode = true
+                        preferences = prefs
+                        layout = KeyboardLayoutFactory.createLayout(LanguageLayout.QWERTY, KeyboardMode.LOWERCASE).apply {
+                            barLeftKey = KeyType.EMOJI
+                            barShowsMic = prefs.dictationEnabled
+                        }
+                    }
+                    addView(kv, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.WRAP_CONTENT))
+                }
+            },
+            update = { frame ->
+                val panel = frame.tag as LiquidGlassPanelDrawable
+                if (overrideBackgroundBitmap != null) {
+                    // The Compose Image behind the keys already paints the store background.
+                    panel.fillColor = android.graphics.Color.TRANSPARENT
+                    panel.image = null
+                    panel.imageScrim = 0
+                } else {
+                    panel.fillColor = theme.keyboardBackground
+                    // Background picture and dimming, as the keyboard draws them (portrait).
+                    tick.hashCode()
+                    panel.image = org.iosclone.keyboard.theme.KeyboardBackgrounds.bitmap(frame.context, false)
+                    panel.imageScrim = org.iosclone.keyboard.theme.ColorMath.withAlpha(
+                        if (theme.isDark) 0xFF000000.toInt() else 0xFFFFFFFF.toInt(), prefs.backgroundDim * 255 / 100)
+                }
+                panel.highlightColor = theme.panelHighlight
+                val kv = frame.getChildAt(0) as IOSKeyboardView
+                kv.applyTheme(theme)
+                kv.setStoreKeyFace(overrideKeyFaceBitmap)
+                kv.appearance = config
+                kv.layout?.let { if (it.originalKeySize != prefs.originalKeySize) { it.originalKeySize = prefs.originalKeySize; kv.requestLayout(); kv.invalidate() } }
+                kv.highlightedKeyId = selectedKeyId
+                kv.onKeyPicked = if (pickMode) { k -> onKeyPicked(org.iosclone.keyboard.theme.KeyIds.idFor(k)) } else null
+                // Mirror the Size & Position settings (read sizeKey so Compose re-runs this block).
+                sizeKey.hashCode()
+                // The key font (built-in or imported) as the keyboard draws it.
+                org.iosclone.keyboard.view.Motion.fontDir = org.iosclone.keyboard.settings.CustomFonts.dir(frame.context)
+                org.iosclone.keyboard.view.Motion.apply(prefs.animationSpeed, prefs.keyFont)
+                kv.invalidate()
+                // Your own arrangement from the Layout Editor (English keyboard), as the keyboard shows it.
+                val rows = prefs.customLetterRows(LanguageLayout.QWERTY)?.takeIf { KeyboardLayoutFactory.isValidArrangement(LanguageLayout.QWERTY, it) }
+                // The bottom row as the keyboard builds it: keys below or in the row, or the ⋮ Tools key.
+                val below = prefs.keysBelowKeyboard
+                val tools = prefs.toolsKey && !below
+                val spec = listOf(rows, below, tools, prefs.emojiKeyInRow)
+                if (frame.getTag(R_ROWS) != spec) {
+                    frame.setTag(R_ROWS, spec)
+                    kv.layout = KeyboardLayoutFactory.createLayout(LanguageLayout.QWERTY, KeyboardMode.LOWERCASE, customRows = rows,
+                        emojiInRow = !tools && (prefs.emojiKeyInRow || !below), dictationInRow = tools || (!below && prefs.dictationEnabled)).apply {
+                        barLeftKey = if (!below) null else if (prefs.emojiKeyInRow) null else KeyType.EMOJI
+                        micIsTools = tools
+                        if (!below) barHeightDp = 0f
+                        originalKeySize = prefs.originalKeySize
                     }
                 }
-                addView(kv, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.WRAP_CONTENT))
-            }
-        },
-        update = { frame ->
-            val panel = frame.tag as LiquidGlassPanelDrawable
-            panel.fillColor = theme.keyboardBackground
-            panel.highlightColor = theme.panelHighlight
-            // Background picture and dimming, as the keyboard draws them (portrait).
-            tick.hashCode()
-            panel.image = org.iosclone.keyboard.theme.KeyboardBackgrounds.bitmap(frame.context, false)
-            panel.imageScrim = org.iosclone.keyboard.theme.ColorMath.withAlpha(
-                if (theme.isDark) 0xFF000000.toInt() else 0xFFFFFFFF.toInt(), prefs.backgroundDim * 255 / 100)
-            val kv = frame.getChildAt(0) as IOSKeyboardView
-            kv.applyTheme(theme)
-            kv.appearance = config
-            kv.layout?.let { if (it.originalKeySize != prefs.originalKeySize) { it.originalKeySize = prefs.originalKeySize; kv.requestLayout(); kv.invalidate() } }
-            kv.highlightedKeyId = selectedKeyId
-            kv.onKeyPicked = if (pickMode) { k -> onKeyPicked(org.iosclone.keyboard.theme.KeyIds.idFor(k)) } else null
-            // Mirror the Size & Position settings (read sizeKey so Compose re-runs this block).
-            sizeKey.hashCode()
-            // The key font (built-in or imported) as the keyboard draws it.
-            org.iosclone.keyboard.view.Motion.fontDir = org.iosclone.keyboard.settings.CustomFonts.dir(frame.context)
-            org.iosclone.keyboard.view.Motion.apply(prefs.animationSpeed, prefs.keyFont)
-            kv.invalidate()
-            // Your own arrangement from the Layout Editor (English keyboard), as the keyboard shows it.
-            val rows = prefs.customLetterRows(LanguageLayout.QWERTY)?.takeIf { KeyboardLayoutFactory.isValidArrangement(LanguageLayout.QWERTY, it) }
-            // The bottom row as the keyboard builds it: keys below or in the row, or the ⋮ Tools key.
-            val below = prefs.keysBelowKeyboard
-            val tools = prefs.toolsKey && !below
-            val spec = listOf(rows, below, tools, prefs.emojiKeyInRow)
-            if (frame.getTag(R_ROWS) != spec) {
-                frame.setTag(R_ROWS, spec)
-                kv.layout = KeyboardLayoutFactory.createLayout(LanguageLayout.QWERTY, KeyboardMode.LOWERCASE, customRows = rows,
-                    emojiInRow = !tools && (prefs.emojiKeyInRow || !below), dictationInRow = tools || (!below && prefs.dictationEnabled)).apply {
-                    barLeftKey = if (!below) null else if (prefs.emojiKeyInRow) null else KeyType.EMOJI
-                    micIsTools = tools
-                    if (!below) barHeightDp = 0f
-                    originalKeySize = prefs.originalKeySize
+                kv.layout?.let { l ->
+                    l.widthFraction = prefs.keyboardWidthPercent / 100f
+                    l.horizontalBias = prefs.keyboardHorizontalBias / 100f
+                    l.oneHandedMode = prefs.oneHandedMode
+                    l.barShowsMic = prefs.dictationEnabled && prefs.keysBelowKeyboard
+                    l.spaceText = prefs.spaceBarText.takeIf { it.isNotBlank() }
+                    l.extraSideDp = prefs.sidePaddingDp.toFloat()
+                    kv.layout = l
                 }
+                kv.refreshSize()
             }
-            kv.layout?.let { l ->
-                l.widthFraction = prefs.keyboardWidthPercent / 100f
-                l.horizontalBias = prefs.keyboardHorizontalBias / 100f
-                l.oneHandedMode = prefs.oneHandedMode
-                l.barShowsMic = prefs.dictationEnabled && prefs.keysBelowKeyboard
-                l.spaceText = prefs.spaceBarText.takeIf { it.isNotBlank() }
-                l.extraSideDp = prefs.sidePaddingDp.toFloat()
-                kv.layout = l
-            }
-            kv.refreshSize()
-        }
-    )
+        )
+    }
 }
 
 /** Bump to redraw the Settings previews after a setting they show but don't observe changed. */

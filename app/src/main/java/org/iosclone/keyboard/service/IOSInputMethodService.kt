@@ -1,3 +1,12 @@
+/*
+ * BMKeyboard
+ * Copyright (c) 2026 BMCodz
+ * All rights reserved.
+ *
+ * This file is part of the BMKeyboard project by BMCodz.
+ * Unauthorized copying, modification, or distribution is prohibited.
+ */
+
 package org.iosclone.keyboard.service
 
 import kotlin.math.roundToInt
@@ -1179,6 +1188,29 @@ class IOSInputMethodService : InputMethodService(), KeyboardActionListener {
         applySystemBarColors()
 
         keyboardView?.applyTheme(currentTheme)
+        // BM Store themes: show the downloaded background and key-face textures. Color themes
+        // have no bitmaps, so they keep the normal panel background and the palette above.
+        val storeId = preferences.activeStoreThemeId
+        val storeTheme = if (storeId.isNotBlank()) BMKThemeRepository.bmkFindInstalled(this, storeId) else null
+        if (storeTheme != null) {
+            val bgBitmap = BMKThemeApplier.bmkBackgroundBitmap(storeTheme)
+            if (bgBitmap != null) {
+                // Draw the theme picture through the panel drawable itself. It is clipped to the
+                // keyboard's rounded bounds and centre-cropped there, and it reports no intrinsic
+                // size, so the 1080x1920 bitmap can never enlarge the wrap-content keyboard.
+                panelDrawable?.image = bgBitmap
+                panelDrawable?.imageScrim = 0
+            }
+            // Always keep the panel as the view background (never the raw bitmap).
+            rootLayout?.background = panelDrawable
+            rootLayout?.minimumHeight = 0
+            val keyBitmap = BMKThemeApplier.bmkKeyFaceBitmap(storeTheme)
+            keyboardView?.setStoreKeyFace(keyBitmap)
+        } else {
+            rootLayout?.background = panelDrawable
+            rootLayout?.minimumHeight = 0
+            keyboardView?.setStoreKeyFace(null)
+        }
         keyboardView?.appearance = appearance()
         suggestionStripView?.applyTheme(currentTheme)
         suggestionStripView?.showOrb = preferences.writingToolsEnabled

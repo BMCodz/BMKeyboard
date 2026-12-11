@@ -1,3 +1,12 @@
+/*
+ * BMKeyboard
+ * Copyright (c) 2026 BMCodz
+ * All rights reserved.
+ *
+ * This file is part of the BMKeyboard project by BMCodz.
+ * Unauthorized copying, modification, or distribution is prohibited.
+ */
+
 package org.iosclone.keyboard.view
 
 import org.iosclone.keyboard.i18n.tr
@@ -332,6 +341,17 @@ class IOSKeyboardView @JvmOverloads constructor(
         invalidate()
     }
 
+    // ---------------------------------------------------------------- BM Store image themes
+
+    private var storeKeyFaceBitmap: android.graphics.Bitmap? = null
+
+    /** Downloaded key-face texture of the active BM Store image theme (null for colour themes). */
+    fun setStoreKeyFace(bmp: android.graphics.Bitmap?) {
+        storeKeyFaceBitmap = bmp
+        imageShaders.clear()
+        invalidate()
+    }
+
     // ---------------------------------------------------------------- measuring
 
     private fun isWide() = resources.configuration.smallestScreenWidthDp >= 600
@@ -504,6 +524,20 @@ class IOSKeyboardView @JvmOverloads constructor(
         }
         keyBgPaint.color = surface
         canvas.drawRoundRect(b, radius, radius, keyBgPaint)
+
+        // BM Store image theme: scale the downloaded key-face texture to each key.
+        storeKeyFaceBitmap?.let { bmp ->
+            val shader = BitmapShader(bmp, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP)
+            val matrix = android.graphics.Matrix()
+            val scaleX = b.width() / bmp.width.toFloat()
+            val scaleY = b.height() / bmp.height.toFloat()
+            matrix.setScale(scaleX, scaleY)
+            matrix.postTranslate(b.left, b.top)
+            shader.setLocalMatrix(matrix)
+            imagePaint.shader = shader
+            imagePaint.alpha = if (pressed) 170 else 255
+            canvas.drawRoundRect(b, radius, radius, imagePaint)
+        }
 
         // User image, clipped to the pebble
         style?.imagePath?.let { path -> imageShaderFor(key, path)?.let { shader ->

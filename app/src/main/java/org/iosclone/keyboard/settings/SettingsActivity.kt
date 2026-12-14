@@ -25,6 +25,7 @@ class SettingsActivity : ComponentActivity() {
         preferences.setUpKeyboardLanguageOnce()
         FirstRun.restoreAfterUpdate(this, preferences)
         if (intent?.getBooleanExtra("apply_ios_emoji", false) == true) org.iosclone.keyboard.settings.ui.IosEmojiStart.pending = true
+        if (intent?.getBooleanExtra("open_stickers", false) == true) org.iosclone.keyboard.settings.ui.StickerSettingsStart.pending = true
         sharedSetupFrom(intent)?.let { org.iosclone.keyboard.settings.ui.SharedSetupStart.pendingCode = it }
         UpdateJobService.sync(this)
         if (preferences.autoUpdateEnabled) requestNotificationPermissionIfNeeded()
@@ -63,6 +64,7 @@ class SettingsActivity : ComponentActivity() {
         super.onNewIntent(intent)
         // From the keyboard while Settings was open: run the flow now (recreate keeps it simple).
         if (intent.getBooleanExtra("apply_ios_emoji", false)) { org.iosclone.keyboard.settings.ui.IosEmojiStart.pending = true; recreate() }
+        if (intent.getBooleanExtra("open_stickers", false)) { org.iosclone.keyboard.settings.ui.StickerSettingsStart.pending = true; recreate() }
         sharedSetupFrom(intent)?.let { org.iosclone.keyboard.settings.ui.SharedSetupStart.pendingCode = it; recreate() }
     }
 

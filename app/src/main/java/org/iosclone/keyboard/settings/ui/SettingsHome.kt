@@ -89,7 +89,7 @@ fun tabOfSection(section: String): SettingsTab = when {
     section in setOf("App Language", "Setup", "Appearance", "Keyboard Style", "Colours & Background", "Size & Position", "Key Sounds & Haptics") -> SettingsTab.KEYBOARD
     section in setOf("Typing & Autocorrect", "Incognito", "Dictation") -> SettingsTab.TYPING
     section in setOf("Languages & Layouts", "Keys & Popups", "Word Lists", "Translate") -> SettingsTab.LANGUAGES
-    section in setOf("Clipboard Manager", "Toolbar", "Share Setup") || section.startsWith("iOS 26.4 Emojis") -> SettingsTab.TOOLS
+    section in setOf("Clipboard Manager", "Toolbar", "Share Setup", "Stickers") || section.startsWith("iOS 26.4 Emojis") -> SettingsTab.TOOLS
     else -> SettingsTab.ABOUT
 }
 
@@ -259,6 +259,7 @@ fun rowIconFor(title: String): RowIcon {
         has("translate") -> RowIcon.Res(R.drawable.ic_translate)
         has("emoji", "zfont", "nothing phone") -> RowIcon.Res(R.drawable.ic_emoji)
         has("clipboard") -> RowIcon.Res(R.drawable.ic_clipboard)
+        has("sticker") -> RowIcon.Res(R.drawable.ic_sticker)
         has("dictation", "engine", "voice", "high-accuracy", "microphone") -> RowIcon.Res(R.drawable.ic_dictation)
         has("app language", "keyboards", "multilingual", "downloaded languages") -> RowIcon.Res(R.drawable.ic_globe)
         has("theme", "accent", "tint", "custom look", "liquid glass", "glass", "blur", "transparency") -> RowIcon.Res(R.drawable.ic_s_palette)

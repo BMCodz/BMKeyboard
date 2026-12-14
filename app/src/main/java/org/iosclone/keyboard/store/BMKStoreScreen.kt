@@ -78,6 +78,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.iosclone.keyboard.service.IOSInputMethodService
 import org.iosclone.keyboard.settings.KeyboardPreferences
+import org.iosclone.keyboard.stickers.StickerPackStore
 
 // ============================================================
 // BMK Store - Theme Store Screen
@@ -85,6 +86,13 @@ import org.iosclone.keyboard.settings.KeyboardPreferences
 // ============================================================
 
 private data class BMKStoreTab(val label: String, val id: Int)
+
+/** One background load of both store halves, so the tabs appear together. */
+private data class StoreLoad(
+    val themes: Pair<Set<String>, List<BMKTheme>>,
+    val stickers: List<BMKStickerPack>,
+    val installedStickers: Set<String>,
+)
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class)
 @Composable
@@ -132,6 +140,10 @@ fun BMKStoreScreen(
     var installingId by remember { mutableStateOf<String?>(null) }
     var selectedTheme by remember { mutableStateOf<BMKTheme?>(null) }
 
+    var remoteStickers by remember { mutableStateOf<List<BMKStickerPack>>(emptyList()) }
+    var installedStickerIds by remember { mutableStateOf<Set<String>>(emptySet()) }
+    var installingStickerId by remember { mutableStateOf<String?>(null) }
+
     val prefs = remember { KeyboardPreferences(context) }
     var appliedId by remember { mutableStateOf(prefs.activeStoreThemeId) }
 
@@ -154,10 +166,19 @@ fun BMKStoreScreen(
                 for (path in manifest.themes) {
                     BMKThemeRepository.bmkFetchTheme(manifest.baseUrl, path).onSuccess { list += it }
                 }
-                installed to list
+                // Sticker packs share the same manifest; one broken entry is skipped.
+                val stickers = BMKStickerRepository.fetchPacks(manifest).getOrElse { emptyList() }
+                val installedSources = StickerPackStore.get(context).packs().map { it.source }.toSet()
+                val installedStickers = stickers
+                    .filter { BMKStickerRepository.sourceId(it) in installedSources }
+                    .map { it.id }
+                    .toSet()
+                StoreLoad(installed to list, stickers, installedStickers)
             }
-            installedIds = result.first
-            remoteThemes = result.second
+            installedIds = result.themes.first
+            remoteThemes = result.themes.second
+            remoteStickers = result.stickers
+            installedStickerIds = result.installedStickers
         } catch (e: Exception) {
             android.util.Log.e("BMKStore", "Failed to load store", e)
             errorMsg = e.message ?: "Could not reach the store."
@@ -169,6 +190,15 @@ fun BMKStoreScreen(
         if (searchQuery.isBlank()) remoteThemes
         else remoteThemes.filter {
             it.name.contains(searchQuery, true) ||
+                it.tags.any { t -> t.contains(searchQuery, true) }
+        }
+    }
+
+    val filteredStickers = remember(searchQuery, remoteStickers) {
+        if (searchQuery.isBlank()) remoteStickers
+        else remoteStickers.filter {
+            it.name.contains(searchQuery, true) ||
+                it.author.contains(searchQuery, true) ||
                 it.tags.any { t -> t.contains(searchQuery, true) }
         }
     }
@@ -242,6 +272,45 @@ fun BMKStoreScreen(
                             }
                         },
                         onOpen = { selectedTheme = it }
+                    )
+                    3 -> BMKStickersPage(
+                        packs = filteredStickers,
+                        installedIds = installedStickerIds,
+                        installingId = installingStickerId,
+                        loading = loading,
+                        errorMsg = errorMsg,
+                        dark = dark,
+                        onInstall = { pack ->
+                            scope.launch {
+                                installingStickerId = pack.id
+                                withContext(Dispatchers.IO) {
+                                    BMKStickerRepository.install(context, pack)
+                                }.onSuccess {
+                                    installedStickerIds = installedStickerIds + pack.id
+                                    android.widget.Toast.makeText(
+                                        context,
+                                        "${pack.name} installed",
+                                        android.widget.Toast.LENGTH_SHORT
+                                    ).show()
+                                }.onFailure { e ->
+                                    android.util.Log.e("BMKStore", "Sticker install failed for ${pack.id}", e)
+                                    android.widget.Toast.makeText(
+                                        context,
+                                        "Install failed: ${e.message ?: e.javaClass.simpleName}",
+                                        android.widget.Toast.LENGTH_LONG
+                                    ).show()
+                                }
+                                installingStickerId = null
+                            }
+                        },
+                        onUninstall = { pack ->
+                            scope.launch {
+                                withContext(Dispatchers.IO) {
+                                    BMKStickerRepository.uninstall(context, pack)
+                                }
+                                installedStickerIds = installedStickerIds - pack.id
+                            }
+                        },
                     )
                     else -> BMKPlaceholderPage(tabs[page].label, dark)
                 }
@@ -630,6 +699,178 @@ private fun BMKLivePreview(theme: BMKTheme, modifier: Modifier = Modifier) {
                     }
                     if (indent > 0.dp) Spacer(Modifier.width(indent))
                 }
+            }
+        }
+    }
+}
+
+@Composable
+private fun BMKStickersPage(
+    packs: List<BMKStickerPack>,
+    installedIds: Set<String>,
+    installingId: String?,
+    loading: Boolean,
+    errorMsg: String?,
+    dark: Boolean,
+    onInstall: (BMKStickerPack) -> Unit,
+    onUninstall: (BMKStickerPack) -> Unit,
+) {
+    val textPrimary = if (dark) Color.White else Color.Black
+    val textSecondary = if (dark) Color(0xFF8E8E93) else Color(0xFF6C6C70)
+
+    when {
+        loading -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+            CircularProgressIndicator(color = Color(0xFF0A84FF))
+        }
+        errorMsg != null -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Text("Could not load stickers", color = textPrimary, fontWeight = FontWeight.SemiBold, fontSize = 17.sp)
+                Spacer(Modifier.height(6.dp))
+                Text(errorMsg, color = textSecondary, fontSize = 14.sp)
+            }
+        }
+        packs.isEmpty() -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+            Text(
+                if (installedIds.isEmpty()) "No sticker packs yet" else "No packs match your search",
+                color = textSecondary,
+                fontSize = 16.sp,
+            )
+        }
+        else -> LazyVerticalGrid(
+            columns = GridCells.Fixed(2),
+            contentPadding = PaddingValues(16.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
+            modifier = Modifier.fillMaxSize()
+        ) {
+            items(packs, key = { it.id }) { pack ->
+                BMKStickerCard(
+                    pack = pack,
+                    installed = pack.id in installedIds,
+                    installing = installingId == pack.id,
+                    dark = dark,
+                    onInstall = { onInstall(pack) },
+                    onUninstall = { onUninstall(pack) },
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun BMKStickerCard(
+    pack: BMKStickerPack,
+    installed: Boolean,
+    installing: Boolean,
+    dark: Boolean,
+    onInstall: () -> Unit,
+    onUninstall: () -> Unit,
+) {
+    val card = if (dark) Color(0xFF1C1C1E) else Color.White
+    val textPrimary = if (dark) Color.White else Color.Black
+    val textSecondary = if (dark) Color(0xFF8E8E93) else Color(0xFF6C6C70)
+    val borderColor = if (dark) Color.White.copy(alpha = 0.10f) else Color.Black.copy(alpha = 0.07f)
+    val previewBg = if (dark) Color(0xFF2C2C2E) else Color(0xFFF2F2F7)
+    val accent = Color(0xFF0A84FF)
+
+    var preview by remember(pack.id) { mutableStateOf<android.graphics.Bitmap?>(null) }
+    LaunchedEffect(pack.id, pack.previewUrl) {
+        val url = pack.previewUrl ?: return@LaunchedEffect
+        preview = withContext(Dispatchers.IO) { bmkDownloadBitmap(url) }
+    }
+
+    Column(
+        Modifier
+            .clip(RoundedCornerShape(14.dp))
+            .background(card)
+            .border(1.dp, borderColor, RoundedCornerShape(14.dp))
+    ) {
+        Box(
+            Modifier
+                .fillMaxWidth()
+                .height(90.dp)
+                .background(previewBg),
+            contentAlignment = Alignment.Center,
+        ) {
+            preview?.let { bmp ->
+                Image(
+                    bitmap = bmp.asImageBitmap(),
+                    contentDescription = pack.name,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier.matchParentSize(),
+                )
+            } ?: Icon(
+                painter = androidx.compose.ui.res.painterResource(org.iosclone.keyboard.R.drawable.ic_sticker),
+                contentDescription = null,
+                tint = textSecondary,
+                modifier = Modifier.size(38.dp),
+            )
+            Box(
+                Modifier
+                    .align(Alignment.TopEnd)
+                    .padding(6.dp)
+                    .size(24.dp)
+                    .clip(CircleShape)
+                    .background(
+                        if (installed) Color(0xFF34C759)
+                        else if (dark) Color.White.copy(alpha = 0.18f)
+                        else Color.White.copy(alpha = 0.88f)
+                    ),
+                contentAlignment = Alignment.Center,
+            ) {
+                if (installing) {
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(12.dp),
+                        strokeWidth = 2.dp,
+                        color = if (dark) Color.White else Color.Black,
+                    )
+                } else {
+                    Icon(
+                        if (installed) Icons.Filled.Check else Icons.Filled.Add,
+                        contentDescription = if (installed) "Installed" else "Install",
+                        tint = if (installed) Color.White else if (dark) Color.White else Color.Black,
+                        modifier = Modifier.size(14.dp),
+                    )
+                }
+            }
+        }
+        Column(Modifier.padding(horizontal = 10.dp, vertical = 8.dp)) {
+            Text(pack.name, color = textPrimary, fontWeight = FontWeight.SemiBold, fontSize = 14.sp, maxLines = 1)
+            Spacer(Modifier.height(1.dp))
+            Text(
+                buildString {
+                    append(pack.author)
+                    if (pack.sizeKb > 0) append(" · ${pack.sizeKb} KB")
+                },
+                color = textSecondary,
+                fontSize = 11.sp,
+                maxLines = 1,
+            )
+            Spacer(Modifier.height(6.dp))
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    if (pack.tags.isNotEmpty()) pack.tags.first() else pack.license,
+                    color = textSecondary,
+                    fontSize = 10.sp,
+                    maxLines = 1,
+                    modifier = Modifier.weight(1f),
+                )
+                Text(
+                    text = when {
+                        installing -> "Installing…"
+                        installed -> "Remove"
+                        else -> "Get"
+                    },
+                    color = if (installed) Color(0xFFFF3B30) else accent,
+                    fontWeight = FontWeight.SemiBold,
+                    fontSize = 12.sp,
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(8.dp))
+                        .clickable(enabled = !installing) {
+                            if (installed) onUninstall() else onInstall()
+                        }
+                        .padding(horizontal = 6.dp, vertical = 3.dp),
+                )
             }
         }
     }

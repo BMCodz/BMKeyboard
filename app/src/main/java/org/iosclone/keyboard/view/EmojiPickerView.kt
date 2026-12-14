@@ -49,6 +49,19 @@ class EmojiPickerView @JvmOverloads constructor(
     var onSearchClosed: (() -> Unit)? = null
     var onRecentsChanged: ((List<String>) -> Unit)? = null
 
+    /** A sticker was tapped: the IME owns the send path. */
+    var onStickerSelected: ((org.iosclone.keyboard.stickers.StickerPack, org.iosclone.keyboard.stickers.CustomSticker) -> Unit)? = null
+        set(value) {
+            field = value
+            stickerBrowser?.onStickerSelected = value
+        }
+    /** The empty state asks for Settings › Stickers. */
+    var onManageStickers: (() -> Unit)? = null
+        set(value) {
+            field = value
+            stickerBrowser?.onManageRequested = value
+        }
+
     private val d = resources.displayMetrics.density
     private val searchPill: LinearLayout
     private val searchIcon: ImageView
@@ -77,6 +90,9 @@ class EmojiPickerView @JvmOverloads constructor(
     private var currentCategory = EmojiCategory.SMILEYS
     private var currentTheme: ThemeColors = ThemeColors.Light
     private val adapter: EmojiRecyclerAdapter
+    private val stickerBrowser: StickerBrowserView
+    private val stickerTabBtn: ImageView
+    private var stickerMode = false
 
     /** True while the search field is active (results in one row, keyboard below). */
     var isSearching = false
@@ -178,6 +194,17 @@ class EmojiPickerView @JvmOverloads constructor(
         })
         addView(recyclerView)
 
+        // The sticker browser shares the grid's space and is swapped in by the
+        // sticker icon in the category bar. It reads the same StickerPackStore
+        // Settings and the Store write, and refreshes every time it opens.
+        stickerBrowser = StickerBrowserView(context).apply {
+            visibility = View.GONE
+            layoutParams = LayoutParams(LayoutParams.MATCH_PARENT, 0, 1f)
+            onStickerSelected = { pack, sticker -> this@EmojiPickerView.onStickerSelected?.invoke(pack, sticker) }
+            onManageRequested = { this@EmojiPickerView.onManageStickers?.invoke() }
+        }
+        addView(stickerBrowser)
+
         // 3. Category bar: ABC · categories · delete
         categoryBar = LinearLayout(context).apply {
             orientation = HORIZONTAL
@@ -195,6 +222,16 @@ class EmojiPickerView @JvmOverloads constructor(
             setOnClickListener { onBackToAlphaClicked?.invoke() }
         }
         categoryBar.addView(backToAlphaBtn)
+        stickerTabBtn = ImageView(context).apply {
+            layoutParams = LayoutParams(0, (30 * d).toInt(), 1f)
+            val p = (5 * d).toInt()
+            setPadding(p, p, p, p)
+            scaleType = ImageView.ScaleType.FIT_CENTER
+            setImageResource(org.iosclone.keyboard.R.drawable.ic_sticker)
+            contentDescription = tr("Stickers")
+            setOnClickListener { if (stickerMode) exitStickerMode() else showStickers() }
+        }
+        categoryBar.addView(stickerTabBtn)
         for (cat in barCategories) {
             val iv = ImageView(context).apply {
                 layoutParams = LayoutParams(0, (30 * d).toInt(), 1f)
@@ -311,6 +348,7 @@ class EmojiPickerView @JvmOverloads constructor(
     }
 
     private fun selectCategory(category: EmojiCategory) {
+        exitStickerMode()
         currentCategory = category
         updateCategoryIconHighlights()
         val target = if (category == EmojiCategory.RECENTS && !sectionStart.containsKey(EmojiCategory.RECENTS)) 0
@@ -328,6 +366,7 @@ class EmojiPickerView @JvmOverloads constructor(
      * when nothing is used yet), not wherever it was scrolled to last time.
      */
     fun showFromStart() {
+        exitStickerMode()
         if (isSearching) return
         val first = if (sectionStart.containsKey(EmojiCategory.RECENTS)) EmojiCategory.RECENTS else EmojiCategory.SMILEYS
         currentCategory = first
@@ -336,10 +375,44 @@ class EmojiPickerView @JvmOverloads constructor(
         setSectionTitle(first)
     }
 
+    // ---------------------------------------------------------------- stickers
+
+    /**
+     * Swaps the emoji grid for the sticker browser in the same content area.
+     * The category bar, ABC, globe and mic stay exactly where they were, so a
+     * tap on any emoji category brings the emoji grid back immediately.
+     */
+    fun showStickers() {
+        if (isSearching) endSearch()
+        stickerMode = true
+        sectionTitle.visibility = View.GONE
+        recyclerView.visibility = View.GONE
+        stickerBrowser.visibility = View.VISIBLE
+        stickerBrowser.applyTheme(currentTheme)
+        stickerBrowser.refresh()
+        updateCategoryIconHighlights()
+    }
+
+    /** Returns to the emoji grid; safe to call when already there. */
+    fun exitStickerMode() {
+        if (!stickerMode) return
+        stickerMode = false
+        stickerBrowser.visibility = View.GONE
+        sectionTitle.visibility = View.VISIBLE
+        recyclerView.visibility = View.VISIBLE
+        updateCategoryIconHighlights()
+    }
+
+    /** Tests: the embedded sticker browser. */
+    fun stickerBrowserForTest(): StickerBrowserView = stickerBrowser
+
+    fun isStickerModeForTest(): Boolean = stickerMode
+
     // ---------------------------------------------------------------- search
 
     /** Switches to search mode: one row of results; typing happens on the main keyboard. */
     fun beginSearch() {
+        exitStickerMode()
         isSearching = true
         searchQuery = ""
         recyclerView.layoutManager = resultsManager
@@ -397,6 +470,11 @@ class EmojiPickerView @JvmOverloads constructor(
             } else null
             icon.setColorFilter(if (sel) currentTheme.textPrimary else currentTheme.textSecondary)
         }
+        stickerTabBtn.background = if (stickerMode) GradientDrawable().apply {
+            shape = GradientDrawable.OVAL
+            setColor(currentTheme.selectionFill)
+        } else null
+        stickerTabBtn.setColorFilter(if (stickerMode) currentTheme.textPrimary else currentTheme.textSecondary)
     }
 
     private fun onEmojiClicked(unicode: String) {
@@ -607,6 +685,7 @@ class EmojiPickerView @JvmOverloads constructor(
         backspaceBtn.setColorFilter(theme.textPrimary)
         globeIconView.setColorFilter(theme.bottomIcon)
         micIconView.setColorFilter(theme.bottomIcon)
+        stickerBrowser.applyTheme(theme)
         updateSearchField()
         updateCategoryIconHighlights()
     }

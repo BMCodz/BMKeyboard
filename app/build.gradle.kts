@@ -174,6 +174,10 @@ dependencies {
     implementation("com.alphacephei:vosk-android:0.3.75@aar")
     implementation("net.java.dev.jna:jna:5.18.1@aar")
 
+    // Telegram animated stickers (.tgs): a gzipped Lottie animation rendered
+    // frame by frame. Apache-2.0. The reference app uses the same version.
+    implementation("com.airbnb.android:lottie:6.7.1")
+
     // Coroutines
     // On-device translation (Google ML Kit, free; language packs download once, then offline).
     implementation("com.google.mlkit:translate:17.0.3")

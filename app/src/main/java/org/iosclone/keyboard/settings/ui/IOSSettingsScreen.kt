@@ -86,6 +86,9 @@ const val WEBSITE_URL = "https://qxmcu.github.io/ios-keyboard-android/"
 
 object IosEmojiStart { @Volatile var pending = false }
 
+/** Settings was opened from a sticker's "manage" button: scroll to Settings › Stickers. */
+object StickerSettingsStart { @Volatile var pending = false }
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun IOSSettingsScreenContent(prefs: KeyboardPreferences, onAutoUpdateChanged: (Boolean) -> Unit, onLanguage: (String) -> Unit) {
@@ -451,9 +454,21 @@ private fun IOSSettingsScreenContent(prefs: KeyboardPreferences, onAutoUpdateCha
     fun openSection(section: String) {
         tab = tabOfSection(section)
         scope.launch {
-            kotlinx.coroutines.delay(260)
-            val y = sectionJumps.offsets[section] ?: return@launch
-            scrollStates.getValue(tabOfSection(section)).animateScrollTo((y - 24).toInt().coerceAtLeast(0))
+            // The header's offset is recorded on first layout, which can be a
+            // frame or two after the tab change; keep looking instead of
+            // silently doing nothing when the screen was just opened.
+            repeat(12) {
+                kotlinx.coroutines.delay(100)
+                val y = sectionJumps.offsets[section] ?: return@repeat
+                scrollStates.getValue(tabOfSection(section)).animateScrollTo((y - 24).toInt().coerceAtLeast(0))
+                return@launch
+            }
+        }
+    }
+    LaunchedEffect(Unit) {
+        if (StickerSettingsStart.pending) {
+            StickerSettingsStart.pending = false
+            openSection("Stickers")
         }
     }
     val updateAvailable = knownLatest?.let { AppUpdateChecker.compareVersions(it.removePrefix("v"), currentVersion.removePrefix("v")) > 0 } == true
@@ -1561,7 +1576,10 @@ private fun IOSSettingsScreenContent(prefs: KeyboardPreferences, onAutoUpdateCha
                 }
             }
 
-            // Section 9: Software Update
+            // Section 9: Stickers (import and manage; the Store has the catalogue)
+            StickerSettingsSection(onOpenStore = { showStore = true })
+
+            // Section 10: Share Setup
             IOSSectionHeader(title = "Share Setup")
             IOSGroupedCard {
                 IOSSettingsActionRow(

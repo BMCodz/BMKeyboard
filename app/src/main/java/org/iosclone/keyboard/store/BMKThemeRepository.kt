@@ -153,7 +153,7 @@ object BMKThemeRepository {
         }.getOrNull()
     }
 
-    private fun bmkHttpGet(url: String): String {
+    internal fun bmkHttpGet(url: String): String {
         val conn = (URL(url).openConnection() as HttpURLConnection).apply {
             connectTimeout = 15_000
             readTimeout = 30_000
@@ -169,7 +169,7 @@ object BMKThemeRepository {
         }
     }
 
-    private fun bmkDownloadToFile(url: String, out: File, onProgress: (Int) -> Unit) {
+    internal fun bmkDownloadToFile(url: String, out: File, onProgress: (Int) -> Unit) {
         val conn = (URL(url).openConnection() as HttpURLConnection).apply {
             connectTimeout = 15_000
             readTimeout = 30_000
@@ -208,7 +208,7 @@ object BMKThemeRepository {
      * they must be absolute by the time the theme reaches it; an already-absolute URL is
      * left untouched.
      */
-    private fun bmkResolveUrl(baseUrl: String, path: String?): String? {
+    internal fun bmkResolveUrl(baseUrl: String, path: String?): String? {
         if (path.isNullOrBlank()) return path
         if (path.startsWith("http://") || path.startsWith("https://")) return path
         if (baseUrl.isBlank()) return path

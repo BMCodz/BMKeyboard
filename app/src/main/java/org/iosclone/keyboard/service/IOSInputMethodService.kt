@@ -34,9 +34,11 @@ import android.view.ViewGroup
 import android.view.Window
 import android.view.WindowManager
 import android.view.inputmethod.EditorInfo
+import android.view.inputmethod.InputConnection
 import android.view.inputmethod.InputMethodSubtype
 import android.widget.FrameLayout
 import android.widget.LinearLayout
+import android.widget.Toast
 import androidx.core.graphics.ColorUtils
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
@@ -56,6 +58,12 @@ import org.iosclone.keyboard.layout.LanguageLayout
 import org.iosclone.keyboard.layout.OneHandedMode
 import org.iosclone.keyboard.settings.KeyboardPreferences
 import org.iosclone.keyboard.settings.SettingsActivity
+import org.iosclone.keyboard.stickers.CustomSticker
+import org.iosclone.keyboard.stickers.StickerPack
+import org.iosclone.keyboard.stickers.StickerPackStore
+import org.iosclone.keyboard.stickers.send.MediaMime
+import org.iosclone.keyboard.stickers.send.StickerDerivativeCache
+import org.iosclone.keyboard.stickers.send.StickerSender
 import org.iosclone.keyboard.store.BMKThemeApplier
 import org.iosclone.keyboard.store.BMKThemeRepository
 import org.iosclone.keyboard.store.toThemeColors
@@ -1346,6 +1354,8 @@ class IOSInputMethodService : InputMethodService(), KeyboardActionListener {
                     android.widget.Toast.makeText(this@IOSInputMethodService, tr("Emoji sticker copied"), android.widget.Toast.LENGTH_SHORT).show()
                 }
             }
+            onStickerSelected = { pack, sticker -> sendSticker(pack, sticker) }
+            onManageStickers = { openStickerSettings() }
             onBackspaceClicked = { onDelete() }
             onBackToAlphaClicked = { showMainKeyboard() }
             onGlobeClicked = {
@@ -2934,6 +2944,81 @@ class IOSInputMethodService : InputMethodService(), KeyboardActionListener {
         try {
             startActivity(Intent(this, SettingsActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
         } catch (_: Exception) {}
+    }
+
+    /** Settings › Stickers, where packs are imported and managed. */
+    private fun openStickerSettings() {
+        try {
+            startActivity(
+                Intent(this, SettingsActivity::class.java)
+                    .putExtra("open_stickers", true)
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            )
+        } catch (_: Exception) {}
+    }
+
+    /**
+     * Sends [sticker] from [pack] into the focused field.
+     *
+     * The original file goes out whenever the field takes its type. Square
+     * copies (512×512 WebP for WhatsApp and Messenger) and GIFs (an animated
+     * WebP where the field takes GIF but not WhatsApp's type) are built in the
+     * background and cached; the stored sticker is never modified. A field
+     * that takes no image type gets the original on the clipboard, so a tap is
+     * never a silent no-op.
+     */
+    private fun sendSticker(pack: StickerPack, sticker: CustomSticker) {
+        val file = StickerPackStore.get(this).fileFor(pack.id, sticker)
+        if (file == null || !file.isFile) {
+            Toast.makeText(this, tr("Sticker unavailable"), Toast.LENGTH_SHORT).show()
+            return
+        }
+        val info = currentInputEditorInfo
+        val ic = currentInputConnection
+        if (ic == null || info == null) return
+
+        val chosen = StickerSender.choose(info, sticker.mime)
+        if (chosen == null) {
+            if (StickerSender.copyToClipboard(this, file, sticker.mime)) {
+                Toast.makeText(this, tr("Sticker copied"), Toast.LENGTH_SHORT).show()
+            } else {
+                Toast.makeText(this, tr("Can't send sticker here"), Toast.LENGTH_SHORT).show()
+            }
+            return
+        }
+
+        val asGif = sticker.animated &&
+            MediaMime.animatedGoesAsGif(chosen, StickerSender.takes(info, MediaMime.GIF))
+        val square = !asGif && StickerSender.needsSquare(info, chosen)
+        if (!asGif && !square) {
+            commitSticker(ic, info, file, chosen)
+            return
+        }
+
+        Thread {
+            val derived = if (asGif) {
+                StickerDerivativeCache.gif(this, file)
+            } else {
+                StickerDerivativeCache.square(this, file)
+            }
+            val mime = if (asGif) MediaMime.GIF else chosen
+            mainHandler.post {
+                // The field may have changed while the copy was being made.
+                if (currentInputConnection !== ic) return@post
+                commitSticker(ic, info, derived ?: file, if (derived == null) chosen else mime)
+            }
+        }.start()
+    }
+
+    /** Commits one sticker file; reports only a refusal, since success shows in the app. */
+    private fun commitSticker(
+        ic: InputConnection,
+        info: EditorInfo,
+        file: java.io.File,
+        mime: String,
+    ) {
+        val ok = StickerSender.commit(this, ic, info, file, mime)
+        if (!ok) Toast.makeText(this, tr("Can't send sticker here"), Toast.LENGTH_SHORT).show()
     }
 
     private fun openUrl(url: String) {

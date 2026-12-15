@@ -1,0 +1,19 @@
+{
+ "id": "jetbrains-mono",
+ "name": "JetBrains Mono",
+ "author": "BMCodz",
+ "type": "font",
+ "version": "1.0.0",
+ "sizeKb": 112.5,
+ "license": "OFL-1.1",
+ "tags": [
+  "latin",
+  "mono",
+  "code",
+  "technical"
+ ],
+ "previewUrl": "fonts/jetbrains-mono/preview.png",
+ "description": "Monospaced face made for code. Even key widths, Latin only.",
+ "fileUrl": "fonts/jetbrains-mono/JetBrainsMono-Medium.ttf",
+ "fileFormat": "ttf"
+}

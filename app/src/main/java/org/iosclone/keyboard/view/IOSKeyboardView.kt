@@ -750,12 +750,18 @@ class IOSKeyboardView @JvmOverloads constructor(
                 actionListener?.onTrackpadStateChanged(true)
                 invalidate()
             }
-            key.keyType == KeyType.GLOBE || key.keyType == KeyType.EMOJI -> {
+            key.keyType == KeyType.GLOBE -> {
                 longPressHaptic()
                 val anchor = RectF(key.bounds)
                 pressedKey = null
                 invalidate()
                 actionListener?.onGlobeLongPress(anchor)
+            }
+            key.keyType == KeyType.EMOJI -> {
+                longPressHaptic()
+                pressedKey = null
+                invalidate()
+                actionListener?.onStickerPickerRequested()
             }
             key.accents.size > 1 -> {
                 val items = key.accents

@@ -17,6 +17,8 @@ interface KeyboardActionListener {
     fun onLanguageSelected(language: org.iosclone.keyboard.layout.LanguageLayout)
     fun onOneHandedModeChange(oneHandedMode: org.iosclone.keyboard.layout.OneHandedMode)
     fun onEmojiPickerRequested()
+    /** Sticker picker requested (emoji key long-press): open the emoji picker in sticker mode. */
+    fun onStickerPickerRequested() {}
     fun onCursorMoved(deltaSteps: Int)
     fun onGlideTypingCompleted(candidates: List<String>)
     fun getDictionaryTrie(): Trie?

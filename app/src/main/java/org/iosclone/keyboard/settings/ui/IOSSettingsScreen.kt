@@ -6,6 +6,7 @@ import android.content.Intent
 import android.net.Uri
 import android.provider.Settings
 import android.view.inputmethod.InputMethodManager
+import android.util.Log
 import android.widget.Toast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -59,26 +60,11 @@ import org.iosclone.keyboard.store.BMKThemeRepository
 
 
 /**
- * Settings, in the app language chosen at the top (App Language). Changing it re-draws
- * every screen right away, right-to-left for Arabic.
+ * Redirect to the new Settings screen (BMKSettingsEntry in BMKSettingsScreen.kt).
  */
 @Composable
 fun IOSSettingsScreen(prefs: KeyboardPreferences, onAutoUpdateChanged: (Boolean) -> Unit = {}) {
-    val context = LocalContext.current
-    var lang by remember { mutableStateOf(org.iosclone.keyboard.i18n.I18n.current) }
-    androidx.compose.runtime.CompositionLocalProvider(
-        androidx.compose.ui.platform.LocalLayoutDirection provides
-            if (lang == "ar") androidx.compose.ui.unit.LayoutDirection.Rtl else androidx.compose.ui.unit.LayoutDirection.Ltr
-    ) {
-        androidx.compose.runtime.key(lang) {
-            IOSSettingsScreenContent(prefs, onAutoUpdateChanged) { choice ->
-                prefs.appLanguage = choice
-                org.iosclone.keyboard.i18n.I18n.load(context, org.iosclone.keyboard.i18n.I18n.resolve(choice))
-                prefs.followAppLanguage(org.iosclone.keyboard.i18n.I18n.current)
-                lang = org.iosclone.keyboard.i18n.I18n.current
-            }
-        }
-    }
+    BMKSettingsEntry(prefs)
 }
 
 /** Settings was opened from the keyboard's emoji long-press button: run the iOS emoji flow. */
@@ -91,7 +77,7 @@ object StickerSettingsStart { @Volatile var pending = false }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun IOSSettingsScreenContent(prefs: KeyboardPreferences, onAutoUpdateChanged: (Boolean) -> Unit, onLanguage: (String) -> Unit) {
+private fun LegacyIOSSettingsScreen(prefs: KeyboardPreferences, onAutoUpdateChanged: (Boolean) -> Unit, onLanguage: (String) -> Unit) {
     val context = LocalContext.current
     val dark = isSystemInDarkTheme()
     val scrollState = rememberScrollState()
@@ -1080,7 +1066,16 @@ private fun IOSSettingsScreenContent(prefs: KeyboardPreferences, onAutoUpdateCha
                                 inputInitial = prefs.customAiKey, inputHint = "sk-…", inputPassword = true,
                                 confirmText = "Save", dismissText = "Cancel",
                                 neutralText = if (page != null) "Get Key" else null,
-                                onConfirm = { v -> prefs.customAiKey = v; customKeySet = prefs.customAiKey.isNotBlank() },
+                                onConfirm = { v ->
+                                    val k = v.trim().replace(Regex("\\s+"), "")
+                                    if (k.isEmpty() || k.length < 20) {
+                                        Toast.makeText(context, org.iosclone.keyboard.i18n.tr("That key looks too short. Paste the full API key."), Toast.LENGTH_SHORT).show()
+                                    } else {
+                                        prefs.customAiKey = k
+                                        customKeySet = prefs.customAiKey.isNotBlank()
+                                        Toast.makeText(context, org.iosclone.keyboard.i18n.tr("API Key saved"), Toast.LENGTH_SHORT).show()
+                                    }
+                                },
                                 onNeutral = {
                                     if (page != null) try {
                                         context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(page)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
@@ -1113,16 +1108,16 @@ private fun IOSSettingsScreenContent(prefs: KeyboardPreferences, onAutoUpdateCha
                             confirmText = "Save",
                             dismissText = "Cancel",
                             neutralText = "Get Key",
-                            onConfirm = { key ->
-                                val k = key.trim()
-                                // Validate Gemini key format (starts with AIza)
-                                if (k.startsWith("AIza") && k.length <= 64) {
+                            onConfirm = { raw ->
+                                val k = raw.trim().replace(Regex("\\s+"), "")
+                                if (k.isEmpty() || k.length < 20) {
+                                    Toast.makeText(context, org.iosclone.keyboard.i18n.tr("That key looks too short. Paste the full API key."), Toast.LENGTH_SHORT).show()
+                                } else {
+                                    if (!k.startsWith("AIza")) Log.d("BMKSettings", "gemini key without AIza prefix")
                                     prefs.geminiApiKey = k
                                     geminiApiKey = k
                                     prefs.writingToolsSetupDeclined = false
                                     Toast.makeText(context, org.iosclone.keyboard.i18n.tr("API Key saved"), Toast.LENGTH_SHORT).show()
-                                } else {
-                                    Toast.makeText(context, org.iosclone.keyboard.i18n.tr("Invalid Gemini API key format. Gemini keys start with AIza."), Toast.LENGTH_SHORT).show()
                                 }
                             },
                             onNeutral = {

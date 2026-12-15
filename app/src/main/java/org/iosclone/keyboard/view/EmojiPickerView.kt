@@ -61,12 +61,25 @@ class EmojiPickerView @JvmOverloads constructor(
             field = value
             stickerBrowser?.onManageRequested = value
         }
+    /** The Store tab asks for the BMK Store. */
+    var onOpenStoreRequested: (() -> Unit)? = null
+        set(value) {
+            field = value
+            stickerBrowser?.onOpenStoreRequested = value
+        }
+    /** Tapping the WhatsApp / WhatsApp Business tab with no packs yet asks for an import. */
+    var onWhatsAppImportRequested: ((StickerBrowserView.WhatsAppKind) -> Unit)? = null
+        set(value) {
+            field = value
+            stickerBrowser?.onWhatsAppImportRequested = value
+        }
 
     private val d = resources.displayMetrics.density
     private val searchPill: LinearLayout
     private val searchIcon: ImageView
     private val searchText: TextView
     private val searchClose: TextView
+    private lateinit var searchRow: LinearLayout
     private val recyclerView: RecyclerView
     private val gridManager: GridLayoutManager
     private val resultsManager = LinearLayoutManager(context, LinearLayoutManager.HORIZONTAL, false)
@@ -114,7 +127,7 @@ class EmojiPickerView @JvmOverloads constructor(
         setBackgroundColor(Color.TRANSPARENT)
 
         // 1. Search field
-        val searchRow = LinearLayout(context).apply {
+        searchRow = LinearLayout(context).apply {
             orientation = HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
             val ph = (10 * d).toInt()
@@ -202,6 +215,9 @@ class EmojiPickerView @JvmOverloads constructor(
             layoutParams = LayoutParams(LayoutParams.MATCH_PARENT, 0, 1f)
             onStickerSelected = { pack, sticker -> this@EmojiPickerView.onStickerSelected?.invoke(pack, sticker) }
             onManageRequested = { this@EmojiPickerView.onManageStickers?.invoke() }
+            onOpenStoreRequested = { this@EmojiPickerView.onOpenStoreRequested?.invoke() }
+            onWhatsAppImportRequested = { kind -> this@EmojiPickerView.onWhatsAppImportRequested?.invoke(kind) }
+            onBackToEmojiRequested = { this@EmojiPickerView.exitStickerMode() }
         }
         addView(stickerBrowser)
 
@@ -387,6 +403,8 @@ class EmojiPickerView @JvmOverloads constructor(
         stickerMode = true
         sectionTitle.visibility = View.GONE
         recyclerView.visibility = View.GONE
+        categoryBar.visibility = View.GONE
+        searchRow.visibility = View.GONE
         stickerBrowser.visibility = View.VISIBLE
         stickerBrowser.applyTheme(currentTheme)
         stickerBrowser.refresh()
@@ -400,6 +418,8 @@ class EmojiPickerView @JvmOverloads constructor(
         stickerBrowser.visibility = View.GONE
         sectionTitle.visibility = View.VISIBLE
         recyclerView.visibility = View.VISIBLE
+        categoryBar.visibility = View.VISIBLE
+        searchRow.visibility = View.VISIBLE
         updateCategoryIconHighlights()
     }
 

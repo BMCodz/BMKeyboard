@@ -9,34 +9,32 @@
 package org.iosclone.keyboard.view
 
 import android.content.Context
+import android.content.SharedPreferences
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.util.AttributeSet
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
+import android.widget.FrameLayout
+import android.widget.HorizontalScrollView
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
+import android.widget.Toast
 import androidx.recyclerview.widget.GridLayoutManager
 import androidx.recyclerview.widget.RecyclerView
-import org.iosclone.keyboard.R
 import org.iosclone.keyboard.i18n.tr
 import org.iosclone.keyboard.stickers.CustomSticker
 import org.iosclone.keyboard.stickers.StickerPack
 import org.iosclone.keyboard.stickers.StickerPackStore
 import org.iosclone.keyboard.theme.ThemeColors
-import java.io.File
+import org.json.JSONArray
 
 /**
- * The keyboard's sticker browser: a horizontal pack selector over a grid of
- * the selected pack's stickers.
- *
- * It reads the same [StickerPackStore] Settings and the Store write, so a pack
- * imported or deleted while the keyboard stays open appears or disappears the
- * next time the panel opens ([refresh] calls `reloadIfChanged`). Thumbnails are
- * decoded off the main thread; tapping a sticker hands it back to the IME,
- * which owns the send path.
+ * The keyboard's sticker browser: a bottom icon bar (Recents, Favorites,
+ * WhatsApp, WhatsApp Business, Create, Store) with a content area on top
+ * that shows one tab's stickers in a continuous horizontal scroll.
  */
 class StickerBrowserView @JvmOverloads constructor(
     context: Context,
@@ -44,282 +42,475 @@ class StickerBrowserView @JvmOverloads constructor(
     defStyleAttr: Int = 0,
 ) : LinearLayout(context, attrs, defStyleAttr) {
 
+    enum class WhatsAppKind { REGULAR, BUSINESS }
+    enum class StickerTab { RECENTS, FAVORITES, WHATSAPP, WHATSAPP_BUSINESS, CREATE, STORE }
+
     var onStickerSelected: ((StickerPack, CustomSticker) -> Unit)? = null
     var onManageRequested: (() -> Unit)? = null
+    var onOpenStoreRequested: (() -> Unit)? = null
+    var onWhatsAppImportRequested: ((WhatsAppKind) -> Unit)? = null
+    var onBackToEmojiRequested: (() -> Unit)? = null
+
+    var currentTab: StickerTab = StickerTab.RECENTS
+    var whatsappPackFilter: String? = null
 
     private val d = resources.displayMetrics.density
     private val store = StickerPackStore.get(context)
-    private val packScroll: android.widget.HorizontalScrollView
-    private val packRow: LinearLayout
-    private val grid: RecyclerView
-    private val manager: GridLayoutManager
-    private val adapter = StickerAdapter()
-    private val emptyView: LinearLayout
-    private val emptyTitle: TextView
-    private val emptySubtitle: TextView
-    private val manageButton: TextView
+    private val prefs: SharedPreferences =
+        context.getSharedPreferences("bm_sticker_prefs", Context.MODE_PRIVATE)
+
+    private val contentRecycler: RecyclerView
+    private val cellAdapter: CellAdapter
+    private val chipsScroll: HorizontalScrollView
+    private val chipsRow: LinearLayout
+    private val iconBar: LinearLayout
+    private val backView: TextView
+    private val emptyHolder: LinearLayout
+    private val emptyTextView: TextView
+    private val tabViews = mutableListOf<TabView>()
 
     private var packs: List<StickerPack> = emptyList()
     private var selectedId: String? = null
     private var theme: ThemeColors = ThemeColors.Light
-    private var cellSize = 0
+    private var currentItems: List<CellItem> = emptyList()
+    private var favoritesSet: Set<String> = emptySet()
+    private var whatsappInstalled = false
+    private var whatsappBusinessInstalled = false
 
-    init {
-        orientation = VERTICAL
-        setBackgroundColor(android.graphics.Color.TRANSPARENT)
+    private val sourceWhatsapp: String = StickerPack.whatsappSource()
+    private val sourceWhatsappBusiness: String = StickerPack.whatsappSource()
 
-        packScroll = android.widget.HorizontalScrollView(context).apply {
-            isHorizontalScrollBarEnabled = false
-            overScrollMode = OVER_SCROLL_NEVER
-            layoutParams = LayoutParams(LayoutParams.MATCH_PARENT, (46 * d).toInt())
-        }
-        packRow = LinearLayout(context).apply {
-            orientation = HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
-            setPadding((8 * d).toInt(), 0, (8 * d).toInt(), 0)
-        }
-        packScroll.addView(packRow, android.widget.FrameLayout.LayoutParams(
-            ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.MATCH_PARENT,
-        ))
-        addView(packScroll)
-
-        manager = GridLayoutManager(context, 4, GridLayoutManager.VERTICAL, false)
-        grid = RecyclerView(context).apply {
-            layoutParams = LayoutParams(LayoutParams.MATCH_PARENT, 0, 1f)
-            layoutManager = manager
-            setHasFixedSize(true)
-            itemAnimator = null
-            overScrollMode = OVER_SCROLL_NEVER
-            isVerticalScrollBarEnabled = false
-            setPadding((6 * d).toInt(), (2 * d).toInt(), (6 * d).toInt(), (6 * d).toInt())
-            clipToPadding = false
-            adapter = this@StickerBrowserView.adapter
-        }
-        addView(grid)
-
-        emptyView = LinearLayout(context).apply {
-            orientation = VERTICAL
-            gravity = Gravity.CENTER
-            layoutParams = LayoutParams(LayoutParams.MATCH_PARENT, 0, 1f)
-            visibility = GONE
-        }
-        emptyTitle = TextView(context).apply {
-            textSize = 16f
-            typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
-            gravity = Gravity.CENTER
-        }
-        emptySubtitle = TextView(context).apply {
-            textSize = 13f
-            gravity = Gravity.CENTER
-            setPadding((24 * d).toInt(), (4 * d).toInt(), (24 * d).toInt(), 0)
-        }
-        manageButton = TextView(context).apply {
-            text = tr("Manage Stickers")
-            textSize = 14f
-            typeface = Typeface.DEFAULT_BOLD
-            gravity = Gravity.CENTER
-            val padH = (16 * d).toInt()
-            val padV = (8 * d).toInt()
-            setPadding(padH, padV, padH, padV)
-            setOnClickListener { onManageRequested?.invoke() }
-        }
-        emptyView.addView(emptyTitle)
-        emptyView.addView(emptySubtitle)
-        emptyView.addView(manageButton)
-        addView(emptyView)
-
-        adapter.onSelected = { pack, sticker -> onStickerSelected?.invoke(pack, sticker) }
-        applyTheme(ThemeColors.Light)
-        refresh()
+    private class CellItem(val pack: StickerPack, val sticker: CustomSticker) {
+        val key: String get() = "${pack.id}|${sticker.id}"
     }
 
-    /**
-     * Re-reads the store (only when it changed), keeps the selection when its
-     * pack still exists, and rebuilds the selector and grid.
-     */
-    fun refresh() {
-        store.reloadIfChanged()
-        packs = store.packs()
-        if (packs.none { it.id == selectedId }) selectedId = packs.firstOrNull()?.id
-        rebuildPackRow()
-        showSelectedPack()
-    }
+    /** RecyclerView ViewHolder must live outside the adapter (Kotlin forbids a class inside an inner class). */
+    private class CellHolder(
+        val frame: FrameLayout,
+        val thumb: ImageView,
+        val star: LinearLayout,
+    ) : RecyclerView.ViewHolder(frame)
 
-    fun applyTheme(theme: ThemeColors) {
-        this.theme = theme
-        rebuildPackRow()
-        adapter.notifyDataSetChanged()
-        emptyTitle.setTextColor(theme.textPrimary)
-        emptySubtitle.setTextColor(theme.textSecondary)
-        manageButton.setTextColor(theme.accentBlue)
-    }
-
-    override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
-        super.onSizeChanged(w, h, oldw, oldh)
-        val available = w - grid.paddingLeft - grid.paddingRight
-        if (available <= 0) return
-        val size = available / 4
-        if (size != cellSize) {
-            cellSize = size
-            adapter.setCellSize(size)
-        }
-    }
-
-    /** Tests: the pack currently shown, or null. */
-    fun selectedPackForTest(): StickerPack? = packs.firstOrNull { it.id == selectedId }
-
-    fun stickerCountForTest(): Int = adapter.itemCount
-
-    fun selectPackForTest(packId: String) {
-        selectedId = packId
-        rebuildPackRow()
-        showSelectedPack()
-    }
-
-    private fun rebuildPackRow() {
-        packRow.removeAllViews()
-        packScroll.visibility = if (packs.isEmpty()) GONE else VISIBLE
-        for (pack in packs) {
-            packRow.addView(packChip(pack))
-        }
-    }
-
-    private fun packChip(pack: StickerPack): View {
-        val selected = pack.id == selectedId
-        val chip = LinearLayout(context).apply {
-            orientation = HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
-            setPadding((8 * d).toInt(), (4 * d).toInt(), (10 * d).toInt(), (4 * d).toInt())
-            layoutParams = LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, (36 * d).toInt()).apply {
-                marginEnd = (6 * d).toInt()
+    private inner class TabView(val tab: StickerTab, val iconRes: Int?, val label: String) {
+        val container: LinearLayout
+        val underline: View
+        val icon: ImageView
+        init {
+            container = LinearLayout(context).apply {
+                orientation = VERTICAL
+                gravity = Gravity.CENTER_VERTICAL
+                layoutParams = LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, (48 * d).toInt())
             }
-            background = GradientDrawable().apply {
-                cornerRadius = 18f * d
-                setColor(if (selected) theme.selectionFill else android.graphics.Color.TRANSPARENT)
-            }
-            isClickable = true
-            setOnClickListener {
-                if (selectedId == pack.id) return@setOnClickListener
-                selectedId = pack.id
-                rebuildPackRow()
-                showSelectedPack()
-            }
-        }
-        val cover = ImageView(context).apply {
-            layoutParams = LayoutParams((24 * d).toInt(), (24 * d).toInt())
-            scaleType = ImageView.ScaleType.FIT_CENTER
-            setImageResource(R.drawable.ic_sticker)
-            setColorFilter(theme.textPrimary)
-        }
-        val first = pack.stickers.firstOrNull()
-        val file = first?.let { store.fileFor(pack.id, it) }
-        if (file != null) {
-            cover.clearColorFilter()
-            val tag = file.path
-            cover.tag = tag
-            StickerThumbnailLoader.load(file, (24 * d).toInt()) { bitmap ->
-                if (cover.tag == tag && bitmap != null) cover.setImageBitmap(bitmap)
-            }
-        }
-        chip.addView(cover)
-        chip.addView(TextView(context).apply {
-            text = pack.name
-            textSize = 13f
-            maxLines = 1
-            ellipsize = android.text.TextUtils.TruncateAt.END
-            setTextColor(if (selected) theme.textPrimary else theme.textSecondary)
-            setPadding((6 * d).toInt(), 0, 0, 0)
-        })
-        return chip
-    }
-
-    private fun showSelectedPack() {
-        val pack = packs.firstOrNull { it.id == selectedId }
-        val stickers = pack?.stickers.orEmpty()
-        if (pack == null || stickers.isEmpty()) {
-            grid.visibility = GONE
-            emptyView.visibility = VISIBLE
-            if (packs.isEmpty()) {
-                emptyTitle.text = tr("No stickers yet")
-                emptySubtitle.text = tr("Import a sticker pack or add one from the Store.")
-                manageButton.visibility = VISIBLE
-            } else {
-                emptyTitle.text = tr("This pack is empty")
-                emptySubtitle.text = tr("The pack has no sticker this build can show.")
-                manageButton.visibility = GONE
-            }
-            return
-        }
-        grid.visibility = VISIBLE
-        emptyView.visibility = GONE
-        adapter.setPack(pack, stickers)
-    }
-
-    private inner class StickerAdapter : RecyclerView.Adapter<Holder>() {
-
-        var onSelected: ((StickerPack, CustomSticker) -> Unit)? = null
-        private var pack: StickerPack? = null
-        private var items: List<CustomSticker> = emptyList()
-        private var size = 0
-
-        fun setPack(pack: StickerPack, stickers: List<CustomSticker>) {
-            this.pack = pack
-            this.items = stickers
-            notifyDataSetChanged()
-        }
-
-        fun setCellSize(px: Int) {
-            if (px == size) return
-            size = px
-            notifyDataSetChanged()
-        }
-
-        override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): Holder {
-            val iv = ImageView(parent.context).apply {
-                layoutParams = RecyclerView.LayoutParams(1, 1)
+            icon = ImageView(context).apply {
+                layoutParams = LayoutParams((28 * d).toInt(), (28 * d).toInt())
+                setPadding((4 * d).toInt(), (4 * d).toInt(), (4 * d).toInt(), (4 * d).toInt())
                 scaleType = ImageView.ScaleType.FIT_CENTER
-                val pad = (6 * d).toInt()
-                setPadding(pad, pad, pad, pad)
+                setImageResource(iconRes ?: android.R.drawable.ic_menu_add)
             }
-            return Holder(iv)
+            underline = View(context).apply {
+                layoutParams = LayoutParams((28 * d).toInt(), (2 * d).toInt())
+                setBackground(GradientDrawable().apply {
+                    shape = GradientDrawable.RECTANGLE
+                    setColor(0)
+                })
+            }
+            container.addView(icon)
+            container.addView(underline)
+        }
+    }
+
+    private inner class CellAdapter : RecyclerView.Adapter<CellHolder>() {
+        var items: List<CellItem> = emptyList()
+        var onTap: ((CellItem) -> Unit)? = null
+        var onLongPress: ((CellItem) -> Unit)? = null
+
+        override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): CellHolder {
+            val frame = FrameLayout(parent.context).apply {
+                layoutParams = LayoutParams((72 * d).toInt(), (72 * d).toInt())
+                setPadding((2 * d).toInt(), (2 * d).toInt(), (2 * d).toInt(), (2 * d).toInt())
+            }
+            val thumb = ImageView(parent.context).apply {
+                layoutParams = LayoutParams((60 * d).toInt(), (60 * d).toInt())
+                scaleType = ImageView.ScaleType.FIT_CENTER
+            }
+            frame.addView(thumb)
+            val star = LinearLayout(parent.context).apply {
+                orientation = VERTICAL
+                gravity = Gravity.CENTER
+                layoutParams = FrameLayout.LayoutParams((12 * d).toInt(), (12 * d).toInt())
+            }
+            star.background = GradientDrawable().apply {
+                shape = GradientDrawable.OVAL
+                setColor(theme.accentBlue)
+            }
+            val badgeStar = TextView(parent.context).apply {
+                text = "★"
+                textSize = 9f
+                setTextColor(0xFFFFFFFF.toInt())
+                gravity = Gravity.CENTER
+            }
+            star.addView(badgeStar)
+            val starParams = FrameLayout.LayoutParams((12 * d).toInt(), (12 * d).toInt())
+            starParams.gravity = Gravity.TOP or Gravity.END
+            star.layoutParams = starParams
+            frame.addView(star)
+            return CellHolder(frame, thumb, star)
         }
 
-        override fun onBindViewHolder(holder: Holder, position: Int) {
-            val sticker = items[position]
-            val pack = pack ?: return
-            val px = if (size > 0) size else (64 * d).toInt()
-            val lp = holder.image.layoutParams
-            if (lp.width != px || lp.height != px) {
-                lp.width = px
-                lp.height = px
-                holder.image.layoutParams = lp
-            }
-            holder.image.contentDescription = sticker.name.ifBlank { sticker.keywords.firstOrNull() ?: tr("Sticker") }
-            val file = store.fileFor(pack.id, sticker)
+        override fun onBindViewHolder(holder: CellHolder, position: Int) {
+            val item = items[position]
+            val file = store.fileFor(item.pack.id, item.sticker)
             if (file == null) {
-                holder.image.setImageResource(R.drawable.ic_sticker)
-                holder.image.setColorFilter(theme.textSecondary)
-                holder.image.setOnClickListener(null)
-                return
-            }
-            holder.image.clearColorFilter()
-            holder.image.setImageDrawable(null)
-            val tag = file.path
-            holder.image.tag = tag
-            StickerThumbnailLoader.load(file, px) { bitmap ->
-                if (holder.image.tag == tag) {
-                    if (bitmap != null) holder.image.setImageBitmap(bitmap)
-                    else {
-                        holder.image.setImageResource(R.drawable.ic_sticker)
-                        holder.image.setColorFilter(theme.textSecondary)
+                holder.thumb.setImageResource(android.R.drawable.ic_menu_add)
+                holder.thumb.setColorFilter(theme.textSecondary)
+                holder.thumb.setOnClickListener(null)
+                holder.thumb.setOnLongClickListener(null)
+            } else {
+                holder.thumb.setImageDrawable(null)
+                val tag = file.path
+                holder.thumb.tag = tag
+                StickerThumbnailLoader.load(file, (60 * d).toInt()) { bitmap ->
+                    if (holder.thumb.tag == tag) {
+                        if (bitmap != null) holder.thumb.setImageBitmap(bitmap)
+                        else {
+                            holder.thumb.setImageResource(android.R.drawable.ic_menu_add)
+                            holder.thumb.setColorFilter(theme.textSecondary)
+                        }
                     }
                 }
             }
-            holder.image.setOnClickListener { onSelected?.invoke(pack, sticker) }
+            holder.star.visibility = if (favoritesSet.contains(item.key)) View.VISIBLE else View.GONE
+            holder.thumb.setOnClickListener { onTap?.invoke(item) }
+            holder.thumb.setOnLongClickListener {
+                holder.thumb.performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS)
+                val wasFavorite = favoritesSet.contains(item.key)
+                onLongPress?.invoke(item)
+                val msg = if (wasFavorite) "Removed from Favorites" else "Added to Favorites"
+                Toast.makeText(context, msg, Toast.LENGTH_SHORT).show()
+                true
+            }
         }
 
         override fun getItemCount(): Int = items.size
     }
 
-    class Holder(val image: ImageView) : RecyclerView.ViewHolder(image)
+    init {
+        orientation = VERTICAL
+        setBackgroundColor(android.graphics.Color.TRANSPARENT)
+
+        whatsappInstalled = isAppInstalled("com.whatsapp")
+        whatsappBusinessInstalled = isAppInstalled("com.whatsapp.w4b")
+
+        cellAdapter = this.CellAdapter()
+        cellAdapter.onTap = { cell ->
+            addRecent(cell.pack.id, cell.sticker.id)
+            onStickerSelected?.invoke(cell.pack, cell.sticker)
+        }
+        cellAdapter.onLongPress = { cell ->
+            toggleFavorite(cell.pack, cell.sticker)
+        }
+
+        // 1. Content area: horizontal RecyclerView
+        contentRecycler = RecyclerView(context).apply {
+            layoutManager = GridLayoutManager(context, 3, GridLayoutManager.HORIZONTAL, false)
+            setHasFixedSize(true)
+            itemAnimator = null
+            overScrollMode = View.OVER_SCROLL_NEVER
+            layoutParams = LayoutParams(LayoutParams.MATCH_PARENT, 0, 1f)
+            adapter = this@StickerBrowserView.cellAdapter
+        }
+        addView(contentRecycler)
+
+        // Empty holder
+        emptyHolder = LinearLayout(context).apply {
+            orientation = VERTICAL
+            gravity = Gravity.CENTER
+            visibility = View.GONE
+            layoutParams = LayoutParams(LayoutParams.MATCH_PARENT, 0, 1f)
+        }
+        emptyTextView = TextView(context).apply {
+            gravity = Gravity.CENTER
+            textSize = 16f
+            typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+        }
+        emptyHolder.addView(emptyTextView)
+        addView(emptyHolder)
+
+        // 2. Pack chips row (only for WhatsApp tabs)
+        chipsScroll = HorizontalScrollView(context).apply {
+            isHorizontalScrollBarEnabled = false
+            overScrollMode = View.OVER_SCROLL_NEVER
+            visibility = View.GONE
+            layoutParams = LayoutParams(LayoutParams.MATCH_PARENT, (46 * d).toInt())
+        }
+        chipsRow = LinearLayout(context).apply {
+            orientation = HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding((8 * d).toInt(), 0, (8 * d).toInt(), 0)
+        }
+        chipsScroll.addView(
+            chipsRow,
+            ViewGroup.LayoutParams(LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
+        )
+        addView(chipsScroll)
+
+        // 3. Bottom icon bar (48dp)
+        iconBar = LinearLayout(context).apply {
+            orientation = HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding((4 * d).toInt(), 0, (4 * d).toInt(), 0)
+            layoutParams = LayoutParams(LayoutParams.MATCH_PARENT, (48 * d).toInt())
+        }
+        backView = TextView(context).apply {
+            text = "<"
+            textSize = 16f
+            setPadding((4 * d).toInt(), (4 * d).toInt(), (4 * d).toInt(), (4 * d).toInt())
+            setOnClickListener { _ -> onBackToEmojiRequested?.invoke() }
+        }
+        iconBar.addView(backView)
+
+        addTab(StickerTab.RECENTS, android.R.drawable.ic_menu_recent_history, tr("Recents"))
+        addTab(StickerTab.FAVORITES, android.R.drawable.btn_star, tr("Favorites"))
+        if (whatsappInstalled) addTab(StickerTab.WHATSAPP, android.R.drawable.ic_menu_call, tr("WhatsApp"))
+        if (whatsappBusinessInstalled) addTab(StickerTab.WHATSAPP_BUSINESS, android.R.drawable.ic_menu_call, tr("WhatsApp Business"))
+        addTab(StickerTab.CREATE, android.R.drawable.ic_menu_add, tr("Create"))
+        addTab(StickerTab.STORE, android.R.drawable.ic_menu_agenda, tr("Store"))
+        addView(iconBar)
+
+        refresh()
+    }
+
+    private fun isAppInstalled(pkg: String): Boolean = try {
+        context.packageManager.getPackageInfo(pkg, 0)
+        true
+    } catch (_: Exception) {
+        false
+    }
+
+    private fun addTab(tab: StickerTab, iconRes: Int?, label: String) {
+        val v = TabView(tab, iconRes, label)
+        iconBar.addView(v.container)
+        tabViews.add(v)
+        v.icon.setOnClickListener { onTabSelected(tab) }
+        updateTabHighlight()
+    }
+
+    private fun onTabSelected(tab: StickerTab) {
+        if (tab == StickerTab.WHATSAPP || tab == StickerTab.WHATSAPP_BUSINESS) {
+            val kind = if (tab == StickerTab.WHATSAPP) WhatsAppKind.REGULAR else WhatsAppKind.BUSINESS
+            val source = if (kind == WhatsAppKind.REGULAR) sourceWhatsapp else sourceWhatsappBusiness
+            if (store.packs().none { it.source == source }) {
+                onWhatsAppImportRequested?.invoke(kind)
+            }
+        }
+        currentTab = tab
+        updateContent()
+    }
+
+    private fun updateTabHighlight() {
+        for (v in tabViews) {
+            v.icon.setColorFilter(if (currentTab == v.tab) theme.textPrimary else theme.textSecondary)
+            v.underline.visibility = if (currentTab == v.tab) View.VISIBLE else View.GONE
+            v.underline.setBackground(GradientDrawable().apply {
+                shape = GradientDrawable.RECTANGLE
+                setColor(theme.accentBlue)
+            })
+        }
+    }
+
+    // ---- prefs helpers ----
+
+    private fun readPrefStrings(key: String): List<String> {
+        val raw = prefs.getString(key, null) ?: return emptyList()
+        return try {
+            val arr = JSONArray(raw)
+            val out = ArrayList<String>()
+            for (i in 0 until arr.length()) out.add(arr.getString(i))
+            out
+        } catch (_: Exception) {
+            emptyList()
+        }
+    }
+
+    private fun writePrefStrings(key: String, values: List<String>) {
+        prefs.edit().putString(key, JSONArray(values).toString()).apply()
+    }
+
+    private fun addRecent(packId: String, stickerId: String) {
+        val key = "$packId|$stickerId"
+        val list = readPrefStrings("recents").toMutableList()
+        list.removeAll(list.filter { it == key })
+        list.add(0, key)
+        while (list.size > 40) list.removeAt(list.size - 1)
+        writePrefStrings("recents", list)
+    }
+
+    private fun toggleFavorite(pack: StickerPack, sticker: CustomSticker) {
+        val key = "${pack.id}|${sticker.id}"
+        val list = readPrefStrings("favorites").toMutableList()
+        val idx = list.indexOf(key)
+        if (idx >= 0) list.removeAt(idx) else list.add(key)
+        while (list.size > 100) list.removeAt(list.size - 1)
+        writePrefStrings("favorites", list)
+        favoritesSet = readPrefStrings("favorites").toSet()
+        cellAdapter.notifyDataSetChanged()
+    }
+
+    private fun resolveRefs(refs: List<String>): List<CellItem> {
+        val out = ArrayList<CellItem>()
+        for (ref in refs) {
+            val parts = ref.split("|")
+            if (parts.size != 2) continue
+            val pack = store.pack(parts[0]) ?: continue
+            val sticker = pack.stickers.firstOrNull { it.id == parts[1] } ?: continue
+            out.add(CellItem(pack, sticker))
+        }
+        return out
+    }
+
+    // ---- content per tab ----
+
+    private fun whatsappItems(source: String): List<CellItem> {
+        val packs = store.packs().filter { it.source == source }
+        val filtered = if (whatsappPackFilter == null) packs else packs.filter { it.id == whatsappPackFilter }
+        return filtered.flatMap { p -> p.stickers.map { CellItem(p, it) } }
+    }
+
+    private fun currentTabItems(): List<CellItem> {
+        return when (currentTab) {
+            StickerTab.RECENTS -> resolveRefs(readPrefStrings("recents"))
+            StickerTab.FAVORITES -> resolveRefs(readPrefStrings("favorites"))
+            StickerTab.WHATSAPP -> whatsappItems(sourceWhatsapp)
+            StickerTab.WHATSAPP_BUSINESS -> whatsappItems(sourceWhatsappBusiness)
+            StickerTab.CREATE, StickerTab.STORE -> emptyList()
+        }
+    }
+
+    private fun showCenterView(tab: StickerTab) {
+        emptyHolder.removeAllViews()
+        val title = TextView(context).apply {
+            text = if (tab == StickerTab.CREATE) tr("Create a Sticker") else tr("Open the Store")
+            textSize = 20f
+            typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+            setTextColor(theme.textPrimary)
+            setPadding((16 * d).toInt(), (8 * d).toInt(), (16 * d).toInt(), (8 * d).toInt())
+        }
+        val subtitle = TextView(context).apply {
+            text = if (tab == StickerTab.CREATE) tr("Coming soon") else tr("Download sticker packs")
+            textSize = 14f
+            setTextColor(theme.textSecondary)
+            setPadding((16 * d).toInt(), (4 * d).toInt(), (16 * d).toInt(), (4 * d).toInt())
+        }
+        title.setOnClickListener {
+            if (tab == StickerTab.CREATE) {
+                Toast.makeText(context, tr("Coming soon"), Toast.LENGTH_SHORT).show()
+            } else {
+                onOpenStoreRequested?.invoke()
+            }
+        }
+        emptyHolder.addView(title)
+        emptyHolder.addView(subtitle)
+    }
+
+    private fun updateContent() {
+        if (currentTab == StickerTab.CREATE || currentTab == StickerTab.STORE) {
+            emptyHolder.visibility = View.VISIBLE
+            showCenterView(currentTab)
+            contentRecycler.visibility = View.GONE
+            chipsScroll.visibility = View.GONE
+            currentItems = emptyList()
+            cellAdapter.items = currentItems
+            cellAdapter.notifyDataSetChanged()
+            updateTabHighlight()
+            return
+        }
+        currentItems = currentTabItems()
+        cellAdapter.items = currentItems
+        cellAdapter.notifyDataSetChanged()
+        contentRecycler.visibility = View.VISIBLE
+        emptyHolder.visibility = View.GONE
+        val showChips = currentTab == StickerTab.WHATSAPP || currentTab == StickerTab.WHATSAPP_BUSINESS
+        chipsScroll.visibility = if (showChips) View.VISIBLE else View.GONE
+        rebuildChips()
+        updateTabHighlight()
+    }
+
+    private fun rebuildChips() {
+        chipsRow.removeAllViews()
+        if (currentTab != StickerTab.WHATSAPP && currentTab != StickerTab.WHATSAPP_BUSINESS) return
+        val source = if (currentTab == StickerTab.WHATSAPP) sourceWhatsapp else sourceWhatsappBusiness
+        val appPacks = store.packs().filter { it.source == source }
+        addChip(tr("All")) { whatsappPackFilter = null; updateContent() }
+        for (p in appPacks) {
+            addChip(p.name) { whatsappPackFilter = p.id; updateContent() }
+        }
+    }
+
+    private fun addChip(label: String, onClick: () -> Unit) {
+        val chip = LinearLayout(context).apply {
+            orientation = HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding((8 * d).toInt(), (4 * d).toInt(), (10 * d).toInt(), (4 * d).toInt())
+            layoutParams = LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, (32 * d).toInt()).apply {
+                marginEnd = (6 * d).toInt()
+            }
+            isClickable = true
+            setOnClickListener { _ -> onClick() }
+        }
+        chip.addView(TextView(context).apply {
+            text = label
+            textSize = 13f
+            setTextColor(theme.textSecondary)
+        })
+        chipsRow.addView(chip)
+    }
+
+    // ---- public API ----
+
+    fun refresh() {
+        // Re-check WhatsApp app detection; rebuild the icon bar if it changed.
+        val newWhatsapp = isAppInstalled("com.whatsapp")
+        val newBusiness = isAppInstalled("com.whatsapp.w4b")
+        if (newWhatsapp != whatsappInstalled || newBusiness != whatsappBusinessInstalled) {
+            whatsappInstalled = newWhatsapp
+            whatsappBusinessInstalled = newBusiness
+            iconBar.removeAllViews()
+            iconBar.addView(backView)
+            tabViews.clear()
+            addTab(StickerTab.RECENTS, android.R.drawable.ic_menu_recent_history, tr("Recents"))
+            addTab(StickerTab.FAVORITES, android.R.drawable.btn_star, tr("Favorites"))
+            if (whatsappInstalled) addTab(StickerTab.WHATSAPP, android.R.drawable.ic_menu_call, tr("WhatsApp"))
+            if (whatsappBusinessInstalled) addTab(StickerTab.WHATSAPP_BUSINESS, android.R.drawable.ic_menu_call, tr("WhatsApp Business"))
+            addTab(StickerTab.CREATE, android.R.drawable.ic_menu_add, tr("Create"))
+            addTab(StickerTab.STORE, android.R.drawable.ic_menu_agenda, tr("Store"))
+            if (currentTab == StickerTab.WHATSAPP && !whatsappInstalled) currentTab = StickerTab.RECENTS
+            if (currentTab == StickerTab.WHATSAPP_BUSINESS && !whatsappBusinessInstalled) currentTab = StickerTab.RECENTS
+        }
+        store.reloadIfChanged()
+        packs = store.packs()
+        if (selectedId != null && store.pack(selectedId) == null) {
+            selectedId = packs.firstOrNull()?.id
+        }
+        favoritesSet = readPrefStrings("favorites").toSet()
+        updateContent()
+    }
+
+    fun applyTheme(newTheme: ThemeColors) {
+        theme = newTheme
+        updateTabHighlight()
+        for (i in 0 until chipsRow.childCount) {
+            val c = chipsRow.getChildAt(i)
+            if (c is TextView) c.setTextColor(theme.textSecondary)
+        }
+        emptyTextView.setTextColor(theme.textSecondary)
+        cellAdapter.notifyDataSetChanged()
+    }
+
+    fun selectedPackForTest(): StickerPack? = store.pack(selectedId) ?: packs.firstOrNull()
+
+    fun stickerCountForTest(): Int = selectedPackForTest()?.stickers?.size ?: 0
+
+    fun selectPackForTest(packId: String) {
+        selectedId = packId
+    }
 }

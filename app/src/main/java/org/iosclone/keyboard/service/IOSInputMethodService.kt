@@ -1901,6 +1901,12 @@ class IOSInputMethodService : InputMethodService(), KeyboardActionListener {
 
     override fun onEmojiPickerRequested() = showEmojiPicker()
 
+    override fun onStickerPickerRequested() {
+        // Open the emoji picker, then switch it to sticker mode immediately.
+        showEmojiPicker()
+        emojiPickerView?.showStickers()
+    }
+
     override fun onAccentBar(items: List<String>?, selectedIndex: Int) {
         suggestionStripView?.showAccentBar(items, selectedIndex)
     }

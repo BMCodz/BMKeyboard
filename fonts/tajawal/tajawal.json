@@ -1,0 +1,20 @@
+{
+ "id": "tajawal",
+ "name": "Tajawal",
+ "author": "BMCodz",
+ "type": "font",
+ "version": "1.0.0",
+ "sizeKb": 58.9,
+ "license": "OFL-1.1",
+ "tags": [
+  "arabic",
+  "latin",
+  "sans",
+  "geometric",
+  "light"
+ ],
+ "previewUrl": "fonts/tajawal/preview.png",
+ "description": "Geometric Arabic sans, very light on file size. A clean everyday label face.",
+ "fileUrl": "fonts/tajawal/Tajawal-Regular.ttf",
+ "fileFormat": "ttf"
+}

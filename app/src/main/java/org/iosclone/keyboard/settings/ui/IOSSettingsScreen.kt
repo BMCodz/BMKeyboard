@@ -547,6 +547,7 @@ private fun LegacyIOSSettingsScreen(prefs: KeyboardPreferences, onAutoUpdateChan
                                 ThemeMode.SYSTEM -> 0
                                 ThemeMode.LIGHT -> 1
                                 ThemeMode.DARK -> 2
+                                else -> 0
                             }
                         ) { which ->
                             val newMode = when (which) {
@@ -577,10 +578,10 @@ private fun LegacyIOSSettingsScreen(prefs: KeyboardPreferences, onAutoUpdateChan
                 )
             }
 
-            KeyboardStyleSection(prefs, appearance) {
+            KeyboardStyleSection(prefs, appearance, onChange = {
                 appearance = it
                 appearanceStore.save(it)
-            }
+            })
             LookExtrasSection(prefs, appearance, dialogs) {
                 appearance = it
                 appearanceStore.save(it)

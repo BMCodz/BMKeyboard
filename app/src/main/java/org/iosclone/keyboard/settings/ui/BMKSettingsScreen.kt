@@ -75,9 +75,14 @@ import org.iosclone.keyboard.settings.readChoice
 import org.iosclone.keyboard.settings.writeChoice
 import org.iosclone.keyboard.settings.writeInt
 import org.iosclone.keyboard.store.BMKStoreScreen
+import org.iosclone.keyboard.store.BMKThemeApplier
 import org.iosclone.keyboard.store.BMKThemeRepository
+import org.iosclone.keyboard.store.toThemeColors
 import org.iosclone.keyboard.theme.AppearanceConfig
 import org.iosclone.keyboard.theme.AppearanceStore
+import org.iosclone.keyboard.theme.KeyboardTheme
+import org.iosclone.keyboard.theme.ThemeEngine
+import org.iosclone.keyboard.theme.ThemeMode
 
 // ---------------------------------------------------------------- palette helpers
 
@@ -552,7 +557,7 @@ private fun BMKSubpage(
                     item { StickerSettingsSection(onOpenStore = onOpenStore) }
                 }
 
-                if (specs.isNotEmpty()) {
+                if (id != "appearance" && specs.isNotEmpty()) {
                     item { BMKSectionHeader(category!!.title.uppercase(), dark) }
                     item { Spacer(Modifier.height(6.dp)) }
                     item {
@@ -572,10 +577,69 @@ private fun BMKSubpage(
 
                 // Extra subpage-specific rows
                 when (id) {
-                    "appearance" -> {
-                        item { Spacer(Modifier.height(16.dp)) }
-                        item { KeyboardStyleSection(prefs, appearance, onAppearanceChange) }
+                "appearance" -> {
+                    item { BMKSectionHeader("APPEARANCE", dark) }
+                    item { Spacer(Modifier.height(6.dp)) }
+                    val appearanceSpecs = specs.filter { it.key != "activeStoreThemeId" }
+                    item {
+                        BMKRegistryCard(
+                            specs = appearanceSpecs,
+                            prefs = prefs,
+                            dark = dark,
+                            stateTick = stateTick,
+                            onOpenSheet = onOpenSheet,
+                            onOpenStore = onOpenStore,
+                            alertSpec = onOpenAlert,
+                            sheetSpec = onOpenSheet,
+                            onOpenLanguagePicker = onOpenLanguagePicker,
+                        )
                     }
+                    item { Spacer(Modifier.height(16.dp)) }
+                    item {
+                        IOSGroupedCard {
+                            val themeMode = prefs.themeMode
+                            val storeId = prefs.activeStoreThemeId
+                            when {
+                                themeMode == ThemeMode.STORE && storeId.isNotBlank() -> {
+                                    val name = BMKThemeRepository.bmkFindInstalled(context, storeId)?.name ?: "Custom Theme"
+                                    IOSSettingsActionRow(title = "Active Theme", trailingText = name, onClick = { onOpenStore() })
+                                }
+                                themeMode == ThemeMode.STORE -> {
+                                    IOSSettingsActionRow(title = "Choose a Theme in Store", onClick = { onOpenStore() })
+                                }
+                                else -> {
+                                    IOSSettingsActionRow(title = "Get More Themes in Store", onClick = { onOpenStore() })
+                                }
+                            }
+                        }
+                    }
+                    item { Spacer(Modifier.height(16.dp)) }
+                    item {
+                        val themeResolver = remember { KeyboardTheme(context) }
+                        val base = remember(prefs.themeMode) { themeResolver.resolveBase(prefs.themeMode) }
+                        val storeTheme = remember(prefs.themeMode, prefs.activeStoreThemeId) {
+                            if (prefs.themeMode == ThemeMode.STORE && prefs.activeStoreThemeId.isNotBlank())
+                                BMKThemeRepository.bmkFindInstalled(context, prefs.activeStoreThemeId)
+                            else null
+                        }
+                        val resolvedTheme = remember(base, storeTheme?.id, appearance) {
+                            val withStore = if (storeTheme != null) storeTheme.toThemeColors(base) else base
+                            ThemeEngine.finish(ThemeEngine.apply(withStore, appearance), appearance, prefs.blueAccents)
+                        }
+                        val bgBitmap = remember(storeTheme?.id) { storeTheme?.let { BMKThemeApplier.bmkBackgroundBitmap(it) } }
+                        val kfBitmap = remember(storeTheme?.id) { storeTheme?.let { BMKThemeApplier.bmkKeyFaceBitmap(it) } }
+                        KeyboardPreview(
+                            prefs = prefs,
+                            config = appearance,
+                            overrideTheme = resolvedTheme,
+                            overrideBackgroundBitmap = bgBitmap,
+                            overrideKeyFaceBitmap = kfBitmap,
+                            sizeKey = null,
+                        )
+                    }
+                    item { Spacer(Modifier.height(16.dp)) }
+                    item { KeyboardStyleSection(prefs, appearance, onAppearanceChange, showPreview = false) }
+                }
                     "keyboard" -> {
                         item { Spacer(Modifier.height(16.dp)) }
                         item { SizeExtrasSection(prefs) }
@@ -840,14 +904,14 @@ private fun BMKRegistryCard(
                     IOSSettingsActionRow(
                         title = spec.title,
                         subtitle = spec.subtitle,
-                        trailingText = readChoice(prefs, spec.key)?.takeIf { it.isNotBlank() },
+                        trailingText = readChoice(prefs, spec.key)?.let { labelForChoice(spec.key, it) }?.takeIf { it.isNotBlank() },
                         onClick = {
                             onOpenSheet(
                                 IOSActionSheetSpec(
                                     title = spec.title,
                                     options = options,
                                     selectedIndex = options.indexOfFirst {
-                                        it == (readChoice(prefs, spec.key) ?: "")
+                                        it == labelForChoice(spec.key, readChoice(prefs, spec.key) ?: "")
                                     },
                                 ) { i ->
                                     if (spec.key == "clipboardExpiryMinutes") {
@@ -1075,6 +1139,7 @@ private fun choiceValue(key: String, label: String): String = when (key) {
         "Match System" -> "SYSTEM"
         "iOS Light" -> "LIGHT"
         "iOS Dark" -> "DARK"
+        "Custom Theme" -> "STORE"
         else -> label
     }
     "oneHandedMode" -> when (label) {
@@ -1113,4 +1178,50 @@ private fun choiceValue(key: String, label: String): String = when (key) {
         else -> label
     }
     else -> label
+}
+
+private fun labelForChoice(key: String, value: String): String = when (key) {
+    "themeMode" -> when (value) {
+        "SYSTEM" -> "Match System"
+        "LIGHT" -> "iOS Light"
+        "DARK" -> "iOS Dark"
+        "STORE" -> "Custom Theme"
+        else -> value
+    }
+    "oneHandedMode" -> when (value) {
+        "NORMAL" -> "Off"
+        "LEFT_DOCKED" -> "Left"
+        "RIGHT_DOCKED" -> "Right"
+        else -> value
+    }
+    "dictationEngine" -> when (value) {
+        "AUTO" -> "Automatic (offline model if downloaded, else Google)"
+        "OFFLINE" -> "Offline (Vosk, private, no internet)"
+        "GOOGLE" -> "Google speech service"
+        else -> value
+    }
+    "soundPack" -> when (value) {
+        "ios" -> "iOS"
+        "soft" -> "Soft"
+        "typewriter" -> "Typewriter"
+        "mechanical" -> "Mechanical"
+        "bubble" -> "Bubble"
+        else -> value
+    }
+    "hapticPattern" -> when (value) {
+        "ios" -> "iOS Tick"
+        "crisp" -> "Crisp"
+        "soft" -> "Soft"
+        "strong" -> "Strong"
+        "double" -> "Double Tap"
+        "custom" -> "Custom"
+        else -> value
+    }
+    "popupOrder" -> when (value) {
+        "hint" -> "Hint First"
+        "accents" -> "Accents First"
+        "mine" -> "Yours First"
+        else -> value
+    }
+    else -> value
 }

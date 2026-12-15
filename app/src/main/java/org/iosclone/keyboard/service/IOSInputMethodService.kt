@@ -69,6 +69,8 @@ import org.iosclone.keyboard.store.BMKThemeRepository
 import org.iosclone.keyboard.store.toThemeColors
 import org.iosclone.keyboard.theme.KeyboardTheme
 import org.iosclone.keyboard.theme.ThemeColors
+import org.iosclone.keyboard.theme.ThemeEngine
+import org.iosclone.keyboard.theme.ThemeMode
 import org.iosclone.keyboard.view.ClipboardDrawerView
 import org.iosclone.keyboard.view.EmojiPickerView
 import org.iosclone.keyboard.view.IOSContextMenu
@@ -143,7 +145,7 @@ class IOSInputMethodService : InputMethodService(), KeyboardActionListener {
         appearanceCache = null
                 if (rootLayout?.isAttachedToWindow == true) {
             applyNonVisualSettings()
-            currentTheme = resolvedTheme(themeResolver.resolveTheme(preferences.themeMode))
+            currentTheme = resolveThemeForKeyboard()
             configureWindowTranslucency(window?.window)
             expandSoftInputWindow(rootFrame)
             applyCurrentTheme()
@@ -530,7 +532,7 @@ class IOSInputMethodService : InputMethodService(), KeyboardActionListener {
         // Panels are built lazily inside the old view tree: start them afresh.
         emojiPickerView = null; clipboardDrawerView = null; writingToolsView = null; translatePanel = null
               configureWindowTranslucency(window?.window)
-        currentTheme = resolvedTheme(themeResolver.resolveTheme(preferences.themeMode))
+        currentTheme = resolveThemeForKeyboard()
         val density = resources.displayMetrics.density
 
         val frame = FrameLayout(this).apply {
@@ -823,7 +825,7 @@ class IOSInputMethodService : InputMethodService(), KeyboardActionListener {
 
         applyNonVisualSettings()
 
-                   currentTheme = resolvedTheme(themeResolver.resolveTheme(preferences.themeMode))
+        currentTheme = resolveThemeForKeyboard()
         configureWindowTranslucency(window?.window)
         expandSoftInputWindow(rootFrame)
         applyCurrentTheme()
@@ -1145,10 +1147,19 @@ class IOSInputMethodService : InputMethodService(), KeyboardActionListener {
      * never a half-mapped theme — so the existing appearance system is untouched.
      */
     private fun resolvedTheme(base: ThemeColors): ThemeColors {
+        if (preferences.themeMode != ThemeMode.STORE) return base
         val id = preferences.activeStoreThemeId
         if (id.isBlank()) return base
         val installed = BMKThemeRepository.bmkFindInstalled(this, id) ?: return base
         return installed.toThemeColors(base)
+    }
+
+    /** Full pipeline: base → store overlay → appearance (Glass/Custom Look/etc.) → Blue Accents. */
+    private fun resolveThemeForKeyboard(): ThemeColors {
+        val base = themeResolver.resolveBase(preferences.themeMode)
+        val withStore = resolvedTheme(base)
+        val appearance = appearance()
+        return ThemeEngine.finish(ThemeEngine.apply(withStore, appearance), appearance, preferences.blueAccents)
     }
 
     /**
@@ -1157,7 +1168,7 @@ class IOSInputMethodService : InputMethodService(), KeyboardActionListener {
      */
     fun refreshStoreTheme() {
         appearanceCache = null
-        currentTheme = resolvedTheme(themeResolver.resolveTheme(preferences.themeMode))
+        currentTheme = resolveThemeForKeyboard()
         if (rootLayout?.isAttachedToWindow == true) {
             configureWindowTranslucency(window?.window)
             expandSoftInputWindow(rootFrame)

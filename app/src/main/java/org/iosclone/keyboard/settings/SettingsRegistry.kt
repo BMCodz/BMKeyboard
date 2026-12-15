@@ -59,7 +59,7 @@ object SettingsRegistry {
     /** Every setting in KeyboardPreferences, grouped by category. */
     val ALL: List<SettingSpec> = listOf(
         // APPEARANCE
-        SettingSpec("themeMode", "Theme", null, SettingCategory.APPEARANCE, SettingType.Choice(listOf("Match System", "iOS Light", "iOS Dark"))),
+        SettingSpec("themeMode", "Theme", null, SettingCategory.APPEARANCE, SettingType.Choice(listOf("Match System", "iOS Light", "iOS Dark", "Custom Theme"))),
         SettingSpec("keyPopupsEnabled", "Character Preview", "Show the enlarged letter above your finger", SettingCategory.APPEARANCE, SettingType.Toggle),
         SettingSpec("blueAccents", "Blue Accents", "Classic iOS blue for the action key, Translate, Writing Tools and the swipe trail, instead of graphite", SettingCategory.APPEARANCE, SettingType.Toggle),
         SettingSpec("originalKeySize", "Original Key Size", "Keys as in 1.5.6: a little narrower and taller, with more space between them", SettingCategory.APPEARANCE, SettingType.Toggle),

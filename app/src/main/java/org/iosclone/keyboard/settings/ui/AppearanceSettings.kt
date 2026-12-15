@@ -267,11 +267,13 @@ fun PresetPicker(selected: ThemePreset, dynamic: Pair<Int, Int> = 0 to 0, onPick
 
 /** "Keyboard Style" group of the main settings screen. */
 @Composable
-fun KeyboardStyleSection(prefs: KeyboardPreferences, config: AppearanceConfig, onChange: (AppearanceConfig) -> Unit) {
+fun KeyboardStyleSection(prefs: KeyboardPreferences, config: AppearanceConfig, onChange: (AppearanceConfig) -> Unit, showPreview: Boolean = true) {
     val context = LocalContext.current
     IOSSectionHeader(title = "Keyboard Style")
-    KeyboardPreview(prefs, config)
-    androidx.compose.foundation.layout.Spacer(Modifier.height(10.dp))
+    if (showPreview) {
+        KeyboardPreview(prefs, config)
+        androidx.compose.foundation.layout.Spacer(Modifier.height(10.dp))
+    }
     IOSGroupedCard {
         IOSSettingsToggleRow(
             title = "Liquid Glass",

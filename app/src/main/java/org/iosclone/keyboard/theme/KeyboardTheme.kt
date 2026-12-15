@@ -15,6 +15,10 @@ class KeyboardTheme(private val context: Context) {
             val night = context.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK
             if (night == Configuration.UI_MODE_NIGHT_YES) ThemeColors.Dark else ThemeColors.Light
         }
+        ThemeMode.STORE -> {
+            val night = context.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK
+            if (night == Configuration.UI_MODE_NIGHT_YES) ThemeColors.Dark else ThemeColors.Light
+        }
     }
 
     /** Final palette: stock iOS colours with the user's theme/tint applied (if enabled). */

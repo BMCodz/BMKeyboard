@@ -29,5 +29,11 @@
   ],
   "fonts": [],
   "sounds": [],
-  "stickers": []
+  "stickers": [
+  "stickers/limmy/limmy.json",
+  "stickers/baba/baba.json",
+  "stickers/cuppy/cuppy.json",
+  "stickers/cuppy2/cuppy2.json",
+  "stickers/cuppy3/cuppy3.json"
+]
 }

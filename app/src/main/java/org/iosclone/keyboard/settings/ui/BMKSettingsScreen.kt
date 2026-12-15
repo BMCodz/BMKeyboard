@@ -134,6 +134,25 @@ fun BMKSettingsScreen(prefs: KeyboardPreferences) {
     var sheetSpec by remember { mutableStateOf<IOSActionSheetSpec?>(null) }
     var alertSpec by remember { mutableStateOf<IOSAlertSpec?>(null) }
     var showStore by remember { mutableStateOf(false) }
+    var storeInitialTab by remember { mutableStateOf(0) }
+    // Opened from the keyboard's sticker browser Store tab: jump straight into the store.
+    LaunchedEffect(Unit) {
+        val pendingTab = SettingsStart.pendingStoreTab
+        if (pendingTab != null) {
+            SettingsStart.pendingStoreTab = null
+            storeInitialTab = pendingTab
+            showStore = true
+        }
+    }
+    // Opened from the keyboard's WhatsApp sticker tabs: jump into Settings › Emoji & Stickers
+    // and pre-fill the WhatsApp import picker.
+    LaunchedEffect(SettingsStart.pendingOpenStickerImport) {
+        val kind = SettingsStart.pendingOpenStickerImport
+        if (kind != null) {
+            SettingsStart.pendingOpenStickerImport = null
+            subpage = "emoji"
+        }
+    }
     var showLanguagePicker by remember { mutableStateOf(false) }
         // Back handling: close the topmost dialog/subpage, then the screen.
     val backDispatcher = androidx.activity.compose.LocalOnBackPressedDispatcherOwner.current?.onBackPressedDispatcher
@@ -242,7 +261,7 @@ fun BMKSettingsScreen(prefs: KeyboardPreferences) {
                 onDismissRequest = { showStore = false },
                 properties = DialogProperties(usePlatformDefaultWidth = false)
             ) {
-                BMKStoreScreen(onClose = { showStore = false })
+                BMKStoreScreen(onClose = { showStore = false }, initialTab = storeInitialTab)
             }
         }
         if (showLanguagePicker) {
@@ -526,6 +545,11 @@ private fun BMKSubpage(
                 if (id == "keyboard") {
                     item { KeyboardPreview(prefs, appearance, sizeKey = null) }
                     item { Spacer(Modifier.height(12.dp)) }
+                }
+
+                if (id == "emoji") {
+                    item { Spacer(Modifier.height(16.dp)) }
+                    item { StickerSettingsSection(onOpenStore = onOpenStore) }
                 }
 
                 if (specs.isNotEmpty()) {

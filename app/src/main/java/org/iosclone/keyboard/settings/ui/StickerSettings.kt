@@ -10,7 +10,28 @@ package org.iosclone.keyboard.settings.ui
 
 import android.content.Context
 import android.net.Uri
+import android.provider.DocumentsContract
 import android.provider.OpenableColumns
+import androidx.compose.foundation.background
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Text
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -47,6 +68,7 @@ fun StickerSettingsSection(onOpenStore: () -> Unit, onChanged: () -> Unit = {}) 
     val store = remember { StickerPackStore.get(context) }
     var tick by remember { mutableIntStateOf(0) }
     var busy by remember { mutableStateOf(false) }
+    var importing by remember { mutableStateOf(false) }
     var alert by remember { mutableStateOf<IOSAlertSpec?>(null) }
     var sheet by remember { mutableStateOf<IOSActionSheetSpec?>(null) }
     var pendingDelete by remember { mutableStateOf<StickerPack?>(null) }
@@ -107,18 +129,44 @@ fun StickerSettingsSection(onOpenStore: () -> Unit, onChanged: () -> Unit = {}) 
             report(result, "pack")
         }
     }
-    val folderLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
+    val whatsappFolderLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
         if (uri == null || busy) return@rememberLauncherForActivityResult
         scope.launch {
             busy = true
+            importing = true
             val result = withContext(Dispatchers.IO) {
-                WhatsAppFolderImport.import(context, uri, store, "WhatsApp Stickers")
+                WhatsAppFolderImport.import(
+                    context, uri, store, "WhatsApp Stickers",
+                    source = StickerPack.whatsappSource(),
+                    now = System.currentTimeMillis(),
+                )
             }
             busy = false
             report(result, "folder")
             if (result is StickerImportResult.Imported) {
                 Toast.makeText(context, tr("WhatsApp stickers imported"), Toast.LENGTH_SHORT).show()
             }
+            importing = false
+        }
+    }
+    val whatsappBusinessFolderLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
+        if (uri == null || busy) return@rememberLauncherForActivityResult
+        scope.launch {
+            busy = true
+            importing = true
+            val result = withContext(Dispatchers.IO) {
+                WhatsAppFolderImport.import(
+                    context, uri, store, "WhatsApp Stickers",
+                    source = StickerPack.whatsappBusinessSource(),
+                    now = System.currentTimeMillis(),
+                )
+            }
+            busy = false
+            report(result, "folder")
+            if (result is StickerImportResult.Imported) {
+                Toast.makeText(context, tr("WhatsApp stickers imported"), Toast.LENGTH_SHORT).show()
+            }
+            importing = false
         }
     }
 
@@ -133,7 +181,14 @@ fun StickerSettingsSection(onOpenStore: () -> Unit, onChanged: () -> Unit = {}) 
         IOSSettingsActionRow(
             title = "Import WhatsApp Folder",
             subtitle = "Pick Android/media/com.whatsapp/…/WhatsApp Stickers",
-            onClick = { folderLauncher.launch(null) },
+            trailingText = if (importing) "Importing…" else null,
+            onClick = { whatsappFolderLauncher.launch(DocumentsContract.buildTreeDocumentUri("com.android.externalstorage.documents", "primary:Android/media/com.whatsapp/WhatsApp/Media/WhatsApp Stickers")) },
+        )
+        IOSSettingsActionRow(
+            title = "Import WhatsApp Business Folder",
+            subtitle = "Pick Android/media/com.whatsapp.w4b/…/WhatsApp Business/Media/WhatsApp Stickers",
+            trailingText = if (importing) "Importing…" else null,
+            onClick = { whatsappBusinessFolderLauncher.launch(DocumentsContract.buildTreeDocumentUri("com.android.externalstorage.documents", "primary:Android/media/com.whatsapp.w4b/WhatsApp Business/Media/WhatsApp Stickers")) },
         )
         IOSSettingsActionRow(
             title = "Get More Sticker Packs",
@@ -157,7 +212,25 @@ fun StickerSettingsSection(onOpenStore: () -> Unit, onChanged: () -> Unit = {}) 
             },
         )
     }
-
+    if (importing) {
+        Dialog(
+            onDismissRequest = { importing = false },
+            properties = DialogProperties(usePlatformDefaultWidth = false),
+        ) {
+            val dark = isSystemInDarkTheme()
+            Column(
+                modifier = Modifier
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(if (dark) Color(0xFF1C1C1E) else Color.White)
+                    .padding(24.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                CircularProgressIndicator()
+                Spacer(Modifier.height(12.dp))
+                Text("Importing stickers…")
+            }
+        }
+    }
     sheet?.let { spec ->
         IOSActionSheet(spec, onDismiss = { sheet = null })
     }

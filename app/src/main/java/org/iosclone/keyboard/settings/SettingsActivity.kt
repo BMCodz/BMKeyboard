@@ -13,6 +13,10 @@ import org.iosclone.keyboard.settings.ui.IOSSettingsTheme
 
 class SettingsActivity : ComponentActivity() {
 
+    companion object {
+        const val EXTRA_OPEN_STORE_TAB = "open_store_tab"
+    }
+
     private lateinit var preferences: KeyboardPreferences
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -26,6 +30,9 @@ class SettingsActivity : ComponentActivity() {
         FirstRun.restoreAfterUpdate(this, preferences)
         if (intent?.getBooleanExtra("apply_ios_emoji", false) == true) org.iosclone.keyboard.settings.ui.IosEmojiStart.pending = true
         if (intent?.getBooleanExtra("open_stickers", false) == true) org.iosclone.keyboard.settings.ui.StickerSettingsStart.pending = true
+        intent?.getIntExtra(EXTRA_OPEN_STORE_TAB, 0)?.takeIf { it > 0 }?.let {
+            org.iosclone.keyboard.settings.ui.SettingsStart.pendingStoreTab = it
+        }
         sharedSetupFrom(intent)?.let { org.iosclone.keyboard.settings.ui.SharedSetupStart.pendingCode = it }
         UpdateJobService.sync(this)
         if (preferences.autoUpdateEnabled) requestNotificationPermissionIfNeeded()
@@ -65,6 +72,9 @@ class SettingsActivity : ComponentActivity() {
         // From the keyboard while Settings was open: run the flow now (recreate keeps it simple).
         if (intent.getBooleanExtra("apply_ios_emoji", false)) { org.iosclone.keyboard.settings.ui.IosEmojiStart.pending = true; recreate() }
         if (intent.getBooleanExtra("open_stickers", false)) { org.iosclone.keyboard.settings.ui.StickerSettingsStart.pending = true; recreate() }
+        intent.getIntExtra(EXTRA_OPEN_STORE_TAB, 0).takeIf { it > 0 }?.let {
+            org.iosclone.keyboard.settings.ui.SettingsStart.pendingStoreTab = it; recreate()
+        }
         sharedSetupFrom(intent)?.let { org.iosclone.keyboard.settings.ui.SharedSetupStart.pendingCode = it; recreate() }
     }
 

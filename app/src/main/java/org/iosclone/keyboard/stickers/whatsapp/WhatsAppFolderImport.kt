@@ -57,6 +57,7 @@ object WhatsAppFolderImport {
         treeUri: Uri,
         store: StickerPackStore,
         defaultName: String,
+        source: String = StickerPack.whatsappSource(),
         now: Long = System.currentTimeMillis(),
         normalize: (ByteArray) -> ProcessedSticker? = { bytes ->
             (StickerMediaProcessor.process(bytes) as? StickerMediaProcessor.Result.Ok)?.sticker
@@ -93,7 +94,7 @@ object WhatsAppFolderImport {
         return StickerPackAdoption.adopt(
             store = store,
             name = folderName,
-            source = StickerPack.whatsappSource(),
+            source = source,
             incoming = incoming,
             now = now,
             normalize = normalize,

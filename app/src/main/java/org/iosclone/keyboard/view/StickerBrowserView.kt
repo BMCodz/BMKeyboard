@@ -43,7 +43,7 @@ class StickerBrowserView @JvmOverloads constructor(
 ) : LinearLayout(context, attrs, defStyleAttr) {
 
     enum class WhatsAppKind { REGULAR, BUSINESS }
-    enum class StickerTab { RECENTS, FAVORITES, WHATSAPP, WHATSAPP_BUSINESS, CREATE, STORE }
+    enum class StickerTab { RECENTS, FAVORITES, PACKS, WHATSAPP, WHATSAPP_BUSINESS, CREATE, STORE }
 
     var onStickerSelected: ((StickerPack, CustomSticker) -> Unit)? = null
     var onManageRequested: (() -> Unit)? = null
@@ -78,7 +78,7 @@ class StickerBrowserView @JvmOverloads constructor(
     private var whatsappBusinessInstalled = false
 
     private val sourceWhatsapp: String = StickerPack.whatsappSource()
-    private val sourceWhatsappBusiness: String = StickerPack.whatsappSource()
+    private val sourceWhatsappBusiness: String = StickerPack.whatsappBusinessSource()
 
     private class CellItem(val pack: StickerPack, val sticker: CustomSticker) {
         val key: String get() = "${pack.id}|${sticker.id}"
@@ -271,6 +271,7 @@ class StickerBrowserView @JvmOverloads constructor(
 
         addTab(StickerTab.RECENTS, android.R.drawable.ic_menu_recent_history, tr("Recents"))
         addTab(StickerTab.FAVORITES, android.R.drawable.btn_star, tr("Favorites"))
+        addTab(StickerTab.PACKS, android.R.drawable.ic_menu_agenda, tr("Packs"))
         if (whatsappInstalled) addTab(StickerTab.WHATSAPP, android.R.drawable.ic_menu_call, tr("WhatsApp"))
         if (whatsappBusinessInstalled) addTab(StickerTab.WHATSAPP_BUSINESS, android.R.drawable.ic_menu_call, tr("WhatsApp Business"))
         addTab(StickerTab.CREATE, android.R.drawable.ic_menu_add, tr("Create"))
@@ -376,10 +377,20 @@ class StickerBrowserView @JvmOverloads constructor(
         return filtered.flatMap { p -> p.stickers.map { CellItem(p, it) } }
     }
 
+    /** Every sticker of every pack, whatever brought it in: WhatsApp, the Store, or one the user built. */
+    private fun allPackItems(): List<CellItem> {
+        val packs = store.packs().filter { p ->
+            p.source.startsWith("store:") || p.source != sourceWhatsapp && p.source != sourceWhatsappBusiness
+        }
+        val filtered = if (whatsappPackFilter == null) packs else packs.filter { it.id == whatsappPackFilter }
+        return filtered.flatMap { p -> p.stickers.map { CellItem(p, it) } }
+    }
+
     private fun currentTabItems(): List<CellItem> {
         return when (currentTab) {
             StickerTab.RECENTS -> resolveRefs(readPrefStrings("recents"))
             StickerTab.FAVORITES -> resolveRefs(readPrefStrings("favorites"))
+            StickerTab.PACKS -> allPackItems()
             StickerTab.WHATSAPP -> whatsappItems(sourceWhatsapp)
             StickerTab.WHATSAPP_BUSINESS -> whatsappItems(sourceWhatsappBusiness)
             StickerTab.CREATE, StickerTab.STORE -> emptyList()
@@ -429,7 +440,7 @@ class StickerBrowserView @JvmOverloads constructor(
         cellAdapter.notifyDataSetChanged()
         contentRecycler.visibility = View.VISIBLE
         emptyHolder.visibility = View.GONE
-        val showChips = currentTab == StickerTab.WHATSAPP || currentTab == StickerTab.WHATSAPP_BUSINESS
+        val showChips = currentTab == StickerTab.PACKS || currentTab == StickerTab.WHATSAPP || currentTab == StickerTab.WHATSAPP_BUSINESS
         chipsScroll.visibility = if (showChips) View.VISIBLE else View.GONE
         rebuildChips()
         updateTabHighlight()
@@ -437,10 +448,19 @@ class StickerBrowserView @JvmOverloads constructor(
 
     private fun rebuildChips() {
         chipsRow.removeAllViews()
-        if (currentTab != StickerTab.WHATSAPP && currentTab != StickerTab.WHATSAPP_BUSINESS) return
-        val source = if (currentTab == StickerTab.WHATSAPP) sourceWhatsapp else sourceWhatsappBusiness
-        val appPacks = store.packs().filter { it.source == source }
+        val source = when (currentTab) {
+            StickerTab.PACKS -> null
+            StickerTab.WHATSAPP -> sourceWhatsapp
+            StickerTab.WHATSAPP_BUSINESS -> sourceWhatsappBusiness
+            else -> return
+        }
         addChip(tr("All")) { whatsappPackFilter = null; updateContent() }
+        val appPacks = when (source) {
+            null -> store.packs().filter { p ->
+                p.source.startsWith("store:") || p.source != sourceWhatsapp && p.source != sourceWhatsappBusiness
+            }
+            else -> store.packs().filter { it.source == source }
+        }
         for (p in appPacks) {
             addChip(p.name) { whatsappPackFilter = p.id; updateContent() }
         }
@@ -479,6 +499,7 @@ class StickerBrowserView @JvmOverloads constructor(
             tabViews.clear()
             addTab(StickerTab.RECENTS, android.R.drawable.ic_menu_recent_history, tr("Recents"))
             addTab(StickerTab.FAVORITES, android.R.drawable.btn_star, tr("Favorites"))
+            addTab(StickerTab.PACKS, android.R.drawable.ic_menu_agenda, tr("Packs"))
             if (whatsappInstalled) addTab(StickerTab.WHATSAPP, android.R.drawable.ic_menu_call, tr("WhatsApp"))
             if (whatsappBusinessInstalled) addTab(StickerTab.WHATSAPP_BUSINESS, android.R.drawable.ic_menu_call, tr("WhatsApp Business"))
             addTab(StickerTab.CREATE, android.R.drawable.ic_menu_add, tr("Create"))

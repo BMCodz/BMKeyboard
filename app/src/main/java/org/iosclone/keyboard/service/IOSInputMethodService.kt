@@ -1364,12 +1364,23 @@ class IOSInputMethodService : InputMethodService(), KeyboardActionListener {
             onDictationClicked = { showMainKeyboard(); toggleDictation() }
             onSearchRequested = { startEmojiSearch() }
             onSearchClosed = { endEmojiSearch() }
+            onOpenStoreRequested = { openSettingsOnStoreTab() }
+            onWhatsAppImportRequested = { kind ->
+                org.iosclone.keyboard.settings.ui.SettingsStart.pendingOpenStickerImport = kind
+                openSettings()
+            }
         }
 
         contentContainer?.addView(emojiPickerView, 0)
         emojiPickerView!!.applyTheme(currentTheme)
         emojiPickerView!!.showMic = preferences.dictationEnabled && preferences.showMicKey
         return emojiPickerView!!
+    }
+
+    /** Opens Settings with the BM Store on the Stickers tab (tab 3). */
+    private fun openSettingsOnStoreTab() {
+        org.iosclone.keyboard.settings.ui.SettingsStart.pendingStoreTab = 3
+        openSettings()
     }
 
     private fun ensureClipboard(): ClipboardDrawerView {

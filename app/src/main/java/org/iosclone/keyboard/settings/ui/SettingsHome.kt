@@ -160,7 +160,13 @@ fun SettingsTabBar(selected: SettingsTab, onSelect: (SettingsTab) -> Unit, modif
 data class SettingsBanner(val id: String, @DrawableRes val image: Int, val description: String, val onClick: () -> Unit)
 
 /** The tab Settings opens on next (screenshots, links); used once. */
-object SettingsStart { @Volatile var tab: SettingsTab? = null }
+object SettingsStart {
+    @Volatile var tab: SettingsTab? = null
+    /** The store tab (0=Themes, 3=Stickers) the keyboard asked to open next; used once, null = none. */
+    @Volatile var pendingStoreTab: Int? = null
+    /** WhatsApp import the keyboard asked Settings to open next (emoji subpage + picker); used once. */
+    @Volatile var pendingOpenStickerImport: org.iosclone.keyboard.view.StickerBrowserView.WhatsAppKind? = null
+}
 
 /** Turned off in tests that take screenshots (a moving banner would make them flaky). */
 object BannerAutoplay {

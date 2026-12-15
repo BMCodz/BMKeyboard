@@ -56,6 +56,8 @@ data class StickerPack(
 
         fun whatsappSource(): String = "whatsapp"
 
+        fun whatsappBusinessSource(): String = "whatsapp_business"
+
         fun telegramSource(setName: String): String = "telegram:${setName.lowercase()}"
     }
 }

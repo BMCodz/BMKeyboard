@@ -29,6 +29,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
@@ -44,11 +47,13 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Search
-import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -67,6 +72,8 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -79,6 +86,8 @@ import kotlinx.coroutines.withContext
 import org.iosclone.keyboard.service.IOSInputMethodService
 import org.iosclone.keyboard.settings.KeyboardPreferences
 import org.iosclone.keyboard.stickers.StickerPackStore
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.material.icons.filled.Refresh
 
 // ============================================================
 // BMK Store - Theme Store Screen
@@ -99,6 +108,7 @@ private data class StoreLoad(
 fun BMKStoreScreen(
     onClose: () -> Unit,
     onOpenRepositories: () -> Unit = {},
+    initialTab: Int = 0,
 ) {
     val context = LocalContext.current
     val view = LocalView.current
@@ -143,6 +153,7 @@ fun BMKStoreScreen(
     var remoteStickers by remember { mutableStateOf<List<BMKStickerPack>>(emptyList()) }
     var installedStickerIds by remember { mutableStateOf<Set<String>>(emptySet()) }
     var installingStickerId by remember { mutableStateOf<String?>(null) }
+    var previewPack by remember { mutableStateOf<BMKStickerPack?>(null) }
 
     val prefs = remember { KeyboardPreferences(context) }
     var appliedId by remember { mutableStateOf(prefs.activeStoreThemeId) }
@@ -311,10 +322,59 @@ fun BMKStoreScreen(
                                 installedStickerIds = installedStickerIds - pack.id
                             }
                         },
+                        onPreview = { pack -> previewPack = pack }
                     )
                     else -> BMKPlaceholderPage(tabs[page].label, dark)
                 }
             }
+        }
+
+        previewPack?.let { pack ->
+            BMKStickerPreviewSheet(
+                pack = pack,
+                installed = pack.id in installedStickerIds,
+                installing = installingStickerId == pack.id,
+                dark = dark,
+                onDismiss = { previewPack = null },
+                onInstall = {
+                    scope.launch {
+                        previewPack = null
+                        installingStickerId = pack.id
+                        withContext(Dispatchers.IO) {
+                            BMKStickerRepository.install(context, pack)
+                        }.onSuccess {
+                            installedStickerIds = installedStickerIds + pack.id
+                            android.widget.Toast.makeText(
+                                context,
+                                "${pack.name} installed",
+                                android.widget.Toast.LENGTH_SHORT
+                            ).show()
+                        }.onFailure { e ->
+                            android.util.Log.e("BMKStore", "Sticker install failed for ${pack.id}", e)
+                            android.widget.Toast.makeText(
+                                context,
+                                "Install failed: ${e.message ?: e.javaClass.simpleName}",
+                                android.widget.Toast.LENGTH_LONG
+                            ).show()
+                        }
+                        installingStickerId = null
+                    }
+                },
+                onUninstall = {
+                    scope.launch {
+                        previewPack = null
+                        withContext(Dispatchers.IO) {
+                            BMKStickerRepository.uninstall(context, pack)
+                        }
+                        installedStickerIds = installedStickerIds - pack.id
+                        android.widget.Toast.makeText(
+                            context,
+                            "${pack.name} removed",
+                            android.widget.Toast.LENGTH_SHORT
+                        ).show()
+                    }
+                }
+            )
         }
 
         selectedTheme?.let { theme ->
@@ -380,7 +440,7 @@ private fun BMKBigTopBar(
             Icon(Icons.Filled.Search, contentDescription = "Search", tint = textPrimary, modifier = Modifier.size(24.dp))
         }
         IconButton(onClick = onSettings) {
-            Icon(Icons.Filled.Settings, contentDescription = "Settings", tint = textPrimary, modifier = Modifier.size(24.dp))
+           Icon(Icons.Filled.Refresh, contentDescription = "Settings", tint = textPrimary, modifier = Modifier.size(24.dp))
         }
     }
 }
@@ -415,7 +475,7 @@ private fun BMKCompactTopBar(
             Icon(Icons.Filled.Search, contentDescription = "Search", tint = textPrimary)
         }
         IconButton(onClick = onSettings) {
-            Icon(Icons.Filled.Settings, contentDescription = "Settings", tint = textPrimary)
+            Icon(Icons.Filled.Refresh, contentDescription = "Settings", tint = textPrimary)
         }
     }
 }
@@ -714,6 +774,7 @@ private fun BMKStickersPage(
     dark: Boolean,
     onInstall: (BMKStickerPack) -> Unit,
     onUninstall: (BMKStickerPack) -> Unit,
+    onPreview: (BMKStickerPack) -> Unit,
 ) {
     val textPrimary = if (dark) Color.White else Color.Black
     val textSecondary = if (dark) Color(0xFF8E8E93) else Color(0xFF6C6C70)
@@ -751,6 +812,7 @@ private fun BMKStickersPage(
                     dark = dark,
                     onInstall = { onInstall(pack) },
                     onUninstall = { onUninstall(pack) },
+                    onPreview = { onPreview(it) }
                 )
             }
         }
@@ -765,6 +827,7 @@ private fun BMKStickerCard(
     dark: Boolean,
     onInstall: () -> Unit,
     onUninstall: () -> Unit,
+    onPreview: (BMKStickerPack) -> Unit,
 ) {
     val card = if (dark) Color(0xFF1C1C1E) else Color.White
     val textPrimary = if (dark) Color.White else Color.Black
@@ -784,6 +847,7 @@ private fun BMKStickerCard(
             .clip(RoundedCornerShape(14.dp))
             .background(card)
             .border(1.dp, borderColor, RoundedCornerShape(14.dp))
+            .clickable { onPreview(pack) }
     ) {
         Box(
             Modifier
@@ -876,6 +940,227 @@ private fun BMKStickerCard(
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun BMKStickerPreviewSheet(
+    pack: BMKStickerPack,
+    installed: Boolean,
+    installing: Boolean,
+    dark: Boolean,
+    onDismiss: () -> Unit,
+    onInstall: () -> Unit,
+    onUninstall: () -> Unit,
+) {
+    val context = LocalContext.current
+    val textPrimary = if (dark) Color.White else Color.Black
+    val textSecondary = if (dark) Color(0xFF8E8E93) else Color(0xFF6C6C70)
+    val accent = Color(0xFF0A84FF)
+    val bg = if (dark) Color(0xFF000000) else Color(0xFFF2F2F7)
+    val maxHeight = (LocalConfiguration.current.screenHeightDp * 0.75f).dp
+
+    var previewBitmap by remember(pack.id) { mutableStateOf<android.graphics.Bitmap?>(null) }
+    LaunchedEffect(pack.id, pack.previewUrl) {
+        previewBitmap = null
+        val url = pack.previewUrl ?: return@LaunchedEffect
+        previewBitmap = withContext(Dispatchers.IO) { bmkDownloadBitmap(url) }
+    }
+
+    var stickerBitmaps by remember { mutableStateOf<Map<String, android.graphics.Bitmap>>(emptyMap()) }
+    var stickersLoading by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) {
+        stickersLoading = true
+        stickerBitmaps = withContext(Dispatchers.IO) {
+            try {
+                val tmp = java.io.File.createTempFile("pack", ".wastickers")
+                val conn = (java.net.URL(pack.fileUrl).openConnection() as java.net.HttpURLConnection).apply {
+                    connectTimeout = 15_000
+                    readTimeout = 30_000
+                    instanceFollowRedirects = true
+                }
+                conn.inputStream.use { java.nio.file.Files.write(tmp.toPath(), it.readBytes()) }
+                val result = mutableMapOf<String, android.graphics.Bitmap>()
+                val zf = java.util.zip.ZipFile(tmp)
+                zf.entries().asSequence()
+                    .filter { it.name.endsWith(".webp") || it.name.endsWith(".png") || it.name.endsWith(".gif") }
+                    .take(20)
+                    .forEach { entry ->
+                        val bmp = android.graphics.BitmapFactory.decodeStream(zf.getInputStream(entry))
+                        if (bmp != null) result[entry.name] = bmp
+                    }
+                zf.close()
+                result
+            } catch (e: Exception) {
+                android.util.Log.e("BMKStore", "Failed to load wastickers from ${pack.fileUrl}", e)
+                emptyMap()
+            }
+        }
+        stickersLoading = false
+    }
+
+    ModalBottomSheet(onDismissRequest = onDismiss) {
+        Column(
+            Modifier
+                .fillMaxWidth()
+                .heightIn(max = maxHeight)
+                .background(bg)
+        ) {
+            // Scrollable content
+            Column(
+                Modifier
+                    .fillMaxWidth()
+                    .weight(1f, fill = false)
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = 20.dp)
+            ) {
+                Box(
+                    Modifier.fillMaxWidth().padding(top = 8.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Box(Modifier.size(36.dp, 4.dp).clip(RoundedCornerShape(2.dp)).background(Color.Gray))
+                }
+                Spacer(Modifier.height(12.dp))
+
+                Text(
+                    pack.name,
+                    fontSize = 22.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = textPrimary
+                )
+                Spacer(Modifier.height(4.dp))
+                Text(
+                    buildString {
+                        append(pack.author)
+                        if (pack.sizeKb > 0) append(" · ${pack.sizeKb} KB")
+                        if (pack.license.isNotEmpty()) append(" · ${pack.license}")
+                    },
+                    fontSize = 13.sp,
+                    color = textSecondary
+                )
+                Spacer(Modifier.height(12.dp))
+
+                if (pack.description.isNotBlank()) {
+                    Text(pack.description, fontSize = 14.sp, color = textPrimary)
+                    Spacer(Modifier.height(12.dp))
+                }
+
+                if (pack.tags.isNotEmpty()) {
+                    Text("Tags", fontSize = 12.sp, fontWeight = FontWeight.Medium, color = textSecondary)
+                    Spacer(Modifier.height(4.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        pack.tags.forEach { tag ->
+                            Box(
+                                Modifier
+                                    .background(accent.copy(alpha = 0.15f), RoundedCornerShape(6.dp))
+                                    .padding(horizontal = 8.dp, vertical = 3.dp)
+                            ) {
+                                Text(tag, fontSize = 11.sp, color = accent)
+                            }
+                        }
+                    }
+                    Spacer(Modifier.height(12.dp))
+                }
+
+                // Sticker preview
+                when {
+                    stickersLoading -> {
+                        Box(
+                            Modifier.fillMaxWidth().height(180.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            CircularProgressIndicator(color = accent)
+                        }
+                    }
+                    stickerBitmaps.isNotEmpty() -> {
+                        Text(
+                            "Stickers (${stickerBitmaps.size})",
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Medium,
+                            color = textSecondary
+                        )
+                        Spacer(Modifier.height(8.dp))
+                        LazyVerticalGrid(
+                            columns = GridCells.Fixed(4),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp),
+                            modifier = Modifier.height(200.dp)
+                        ) {
+                            items(stickerBitmaps.keys.take(20).toList()) { key ->
+                                val bmp = stickerBitmaps[key] ?: return@items
+                                Box(
+                                    Modifier
+                                        .aspectRatio(1f)
+                                        .clip(RoundedCornerShape(8.dp))
+                                ) {
+                                    Image(
+                                        bitmap = bmp.asImageBitmap(),
+                                        contentDescription = null,
+                                        contentScale = ContentScale.Crop,
+                                        modifier = Modifier.matchParentSize()
+                                    )
+                                }
+                            }
+                        }
+                    }
+                    previewBitmap != null -> {
+                        val bmp = previewBitmap
+                        if (bmp != null) {
+                            Box(
+                                Modifier
+                                    .fillMaxWidth()
+                                    .height(180.dp)
+                                    .clip(RoundedCornerShape(12.dp))
+                            ) {
+                                Image(
+                                    bitmap = bmp.asImageBitmap(),
+                                    contentDescription = pack.name,
+                                    contentScale = ContentScale.Crop,
+                                    modifier = Modifier.matchParentSize()
+                                )
+                            }
+                        }
+                    }
+                    else -> {
+                        Text("No preview available", fontSize = 14.sp, color = textSecondary)
+                    }
+                }
+                Spacer(Modifier.height(16.dp))
+            }
+
+            // Fixed bottom action bar
+            Box(
+                Modifier
+                    .fillMaxWidth()
+                    .background(bg)
+                    .padding(horizontal = 20.dp, vertical = 12.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                if (installing) {
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(24.dp),
+                        strokeWidth = 2.dp,
+                        color = accent
+                    )
+                } else {
+                    Button(
+                        onClick = { if (installed) onUninstall() else onInstall() },
+                        modifier = Modifier.fillMaxWidth().height(48.dp),
+                        shape = RoundedCornerShape(12.dp),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = if (installed) Color(0xFFFF3B30) else accent
+                        )
+                    ) {
+                        Text(
+                            if (installed) "Remove" else "Install",
+                            fontWeight = FontWeight.SemiBold,
+                            fontSize = 15.sp
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+                            
 @Composable
 private fun BMKPlaceholderPage(label: String, dark: Boolean) {
     val textSecondary = if (dark) Color(0xFF8E8E93) else Color(0xFF6C6C70)

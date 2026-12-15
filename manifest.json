@@ -30,67 +30,13 @@
   "fonts": [],
   "sounds": [],
   "stickers": [
-    {
-      "id": "masry-reactions",
-      "name": "ردود مصرية",
-      "author": "BMCodz",
-      "version": "1.0.0",
-      "sizeKb": 406,
-      "license": "CC-BY-4.0",
-      "tags": [
-        "arabic",
-        "egyptian",
-        "reactions",
-        "everyday",
-        "masri"
-      ],
-      "previewUrl": "stickers/masry-reactions/preview.png",
-      "description": "ردود مصرية يومية سريعة - 12 ستيكر",
-      "fileUrl": "stickers/masry-reactions/masry-reactions.wastickers",
-      "fileFormat": "wastickers"
-    },
-    {
-      "id": "sohba-memes",
-      "name": "ميمز الشلة",
-      "author": "BMCodz",
-      "version": "1.0.0",
-      "sizeKb": 477,
-      "license": "CC-BY-4.0",
-      "tags": [
-        "arabic",
-        "egyptian",
-        "memes",
-        "group-chat",
-        "funny"
-      ],
-      "previewUrl": "stickers/sohba-memes/preview.png",
-      "description": "ميمز الجروب والشلة - 12 ستيكر",
-      "fileUrl": "stickers/sohba-memes/sohba-memes.wastickers",
-      "fileFormat": "wastickers"
-    },
-    {
-      "id": "kayata-w-dafa",
-      "name": "كياتة ودفا",
-      "author": "BMCodz",
-      "version": "1.0.0",
-      "sizeKb": 418,
-      "license": "CC-BY-4.0",
-      "tags": [
-        "arabic",
-        "egyptian",
-        "cute",
-        "love",
-        "wholesome"
-      ],
-      "previewUrl": "stickers/kayata-w-dafa/preview.png",
-      "description": "كلام حلو ودفا - 12 ستيكر",
-      "fileUrl": "stickers/kayata-w-dafa/kayata-w-dafa.wastickers",
-      "fileFormat": "wastickers"
-    },
-      "stickers/limmy/limmy.json",
+  "stickers/limmy/limmy.json",
   "stickers/baba/baba.json",
   "stickers/cuppy/cuppy.json",
   "stickers/cuppy2/cuppy2.json",
-  "stickers/cuppy3/cuppy3.json"
-  ]
+  "stickers/cuppy3/cuppy3.json",
+  "stickers/masry-reactions/masry-reactions.json",
+  "stickers/sohba-memes/sohba-memes.json",
+  "stickers/kayata-w-dafa/kayata-w-dafa.json"
+]
 }

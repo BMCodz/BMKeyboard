@@ -1,0 +1,25 @@
+{
+ "id": "mechanical-thock",
+ "name": "Mechanical Thock",
+ "author": "BMCodz",
+ "type": "sound",
+ "version": "1.0.0",
+ "sizeKb": 32.3,
+ "license": "CC0-1.0",
+ "tags": [
+  "mechanical",
+  "deep",
+  "thock"
+ ],
+ "previewUrl": "sounds/mechanical-thock/preview.png",
+ "description": "Lubed mechanical switch: a hard transient, a woody low resonance and a touch of metal. The enthusiast sound.",
+ "files": {
+  "tap": "sounds/mechanical-thock/tap.ogg",
+  "space": "sounds/mechanical-thock/space.ogg",
+  "enter": "sounds/mechanical-thock/enter.ogg",
+  "delete": "sounds/mechanical-thock/delete.ogg",
+  "shift": "sounds/mechanical-thock/shift.ogg"
+ },
+ "fileUrl": "sounds/mechanical-thock/mechanical-thock.zip",
+ "fileFormat": "zip"
+}

@@ -1,0 +1,25 @@
+{
+ "id": "typewriter",
+ "name": "Typewriter",
+ "author": "BMCodz",
+ "type": "sound",
+ "version": "1.0.0",
+ "sizeKb": 31.5,
+ "license": "CC0-1.0",
+ "tags": [
+  "typewriter",
+  "vintage",
+  "woody"
+ ],
+ "previewUrl": "sounds/typewriter/preview.png",
+ "description": "Typebar strike: noise transient, woody thunk and a faint carriage ping. Enter gets a real bell.",
+ "files": {
+  "tap": "sounds/typewriter/tap.ogg",
+  "space": "sounds/typewriter/space.ogg",
+  "enter": "sounds/typewriter/enter.ogg",
+  "delete": "sounds/typewriter/delete.ogg",
+  "shift": "sounds/typewriter/shift.ogg"
+ },
+ "fileUrl": "sounds/typewriter/typewriter.zip",
+ "fileFormat": "zip"
+}

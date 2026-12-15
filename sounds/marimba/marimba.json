@@ -1,0 +1,25 @@
+{
+ "id": "marimba",
+ "name": "Marimba",
+ "author": "BMCodz",
+ "type": "sound",
+ "version": "1.0.0",
+ "sizeKb": 31.7,
+ "license": "CC0-1.0",
+ "tags": [
+  "musical",
+  "wooden",
+  "warm"
+ ],
+ "previewUrl": "sounds/marimba/preview.png",
+ "description": "Wooden mallet tone with its ringing fourth harmonic. Musical without being distracting.",
+ "files": {
+  "tap": "sounds/marimba/tap.ogg",
+  "space": "sounds/marimba/space.ogg",
+  "enter": "sounds/marimba/enter.ogg",
+  "delete": "sounds/marimba/delete.ogg",
+  "shift": "sounds/marimba/shift.ogg"
+ },
+ "fileUrl": "sounds/marimba/marimba.zip",
+ "fileFormat": "zip"
+}

@@ -1,0 +1,19 @@
+{
+ "id": "bungee",
+ "name": "Bungee",
+ "author": "BMCodz",
+ "type": "font",
+ "version": "1.0.0",
+ "sizeKb": 116.2,
+ "license": "OFL-1.1",
+ "tags": [
+  "latin",
+  "display",
+  "urban",
+  "bold"
+ ],
+ "previewUrl": "fonts/bungee/preview.png",
+ "description": "Urban signage display face with built-in vertical fills. Latin only.",
+ "fileUrl": "fonts/bungee/Bungee-Regular.ttf",
+ "fileFormat": "ttf"
+}

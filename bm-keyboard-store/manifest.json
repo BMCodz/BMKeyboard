@@ -27,70 +27,48 @@
     "themes/spider-man-web/spider-man-web.bmktheme",
     "themes/minecraft-block/minecraft-block.bmktheme"
   ],
-  "fonts": [],
-  "sounds": [],
+  "fonts": [
+  "fonts/amiri/amiri.json",
+  "fonts/baloobhaijaan2/baloobhaijaan2.json",
+  "fonts/bungee/bungee.json",
+  "fonts/cairo/cairo.json",
+  "fonts/caveat/caveat.json",
+  "fonts/changa/changa.json",
+  "fonts/ibmplexsansarabic/ibmplexsansarabic.json",
+  "fonts/jetbrains-mono/jetbrains-mono.json",
+  "fonts/kufam/kufam.json",
+  "fonts/lalezar/lalezar.json",
+  "fonts/lemonada/lemonada.json",
+  "fonts/notokufiarabic/notokufiarabic.json",
+  "fonts/notosansarabic/notosansarabic.json",
+  "fonts/press-start-2p/press-start-2p.json",
+  "fonts/readexpro/readexpro.json",
+  "fonts/reemkufi/reemkufi.json",
+  "fonts/tajawal/tajawal.json"
+ ],
+ "sounds": [
+  "sounds/8bit-blip/8bit-blip.json",
+  "sounds/bubble-pop/bubble-pop.json",
+  "sounds/glass-tap/glass-tap.json",
+  "sounds/marimba/marimba.json",
+  "sounds/mechanical-thock/mechanical-thock.json",
+  "sounds/soft-click/soft-click.json",
+  "sounds/typewriter/typewriter.json"
+ ],
   "stickers": [
-    {
-      "id": "masry-reactions",
-      "name": "ردود مصرية",
-      "author": "BMCodz",
-      "version": "1.0.0",
-      "sizeKb": 406,
-      "license": "CC-BY-4.0",
-      "tags": [
-        "arabic",
-        "egyptian",
-        "reactions",
-        "everyday",
-        "masri"
-      ],
-      "previewUrl": "stickers/masry-reactions/preview.png",
-      "description": "ردود مصرية يومية سريعة - 12 ستيكر",
-      "fileUrl": "stickers/masry-reactions/masry-reactions.wastickers",
-      "fileFormat": "wastickers"
-    },
-    {
-      "id": "sohba-memes",
-      "name": "ميمز الشلة",
-      "author": "BMCodz",
-      "version": "1.0.0",
-      "sizeKb": 477,
-      "license": "CC-BY-4.0",
-      "tags": [
-        "arabic",
-        "egyptian",
-        "memes",
-        "group-chat",
-        "funny"
-      ],
-      "previewUrl": "stickers/sohba-memes/preview.png",
-      "description": "ميمز الجروب والشلة - 12 ستيكر",
-      "fileUrl": "stickers/sohba-memes/sohba-memes.wastickers",
-      "fileFormat": "wastickers"
-    },
-    {
-      "id": "kayata-w-dafa",
-      "name": "كياتة ودفا",
-      "author": "BMCodz",
-      "version": "1.0.0",
-      "sizeKb": 418,
-      "license": "CC-BY-4.0",
-      "tags": [
-        "arabic",
-        "egyptian",
-        "cute",
-        "love",
-        "wholesome"
-      ],
-      "previewUrl": "stickers/kayata-w-dafa/preview.png",
-      "description": "كلام حلو ودفا - 12 ستيكر",
-      "fileUrl": "stickers/kayata-w-dafa/kayata-w-dafa.wastickers",
-      "fileFormat": "wastickers"
-    },
-      "stickers/limmy/limmy.json",
+  "stickers/limmy/limmy.json",
   "stickers/baba/baba.json",
   "stickers/cuppy/cuppy.json",
   "stickers/cuppy2/cuppy2.json",
-  "stickers/cuppy3/cuppy3.json"
-  ]
+  "stickers/cuppy3/cuppy3.json",
+  "stickers/masry-reactions/masry-reactions.json",
+  "stickers/masry-celebrate/masry-celebrate.json",
+  "stickers/masry-food/masry-food.json",
+  "stickers/masry-mood/masry-mood.json",
+  "stickers/masry-reactions-2/masry-reactions-2.json",
+  "stickers/masry-tech/masry-tech.json",
+  "stickers/sohba-chat/sohba-chat.json"
+  "stickers/sohba-memes/sohba-memes.json",
+  "stickers/kayata-w-dafa/kayata-w-dafa.json"
+]
 }

@@ -65,6 +65,7 @@ object SettingsRegistry {
         SettingSpec("originalKeySize", "Original Key Size", "Keys as in 1.5.6: a little narrower and taller, with more space between them", SettingCategory.APPEARANCE, SettingType.Toggle),
         SettingSpec("activeStoreThemeId", "Active Theme", null, SettingCategory.APPEARANCE, SettingType.Action),
         SettingSpec("backgroundDim", "Picture Dimming", null, SettingCategory.APPEARANCE, SettingType.Slider(0f, 80f, 25f)),
+        SettingSpec("customBackgroundEnabled", "Custom Background", "Use your own photo behind the keys", SettingCategory.APPEARANCE, SettingType.Toggle),
         // KEYBOARD
         SettingSpec("keyboardHeightFactor", "Keyboard Height", null, SettingCategory.KEYBOARD, SettingType.Slider(1f, 140f, 100f)),
         SettingSpec("bottomSpacingDp", "Bottom Offset", null, SettingCategory.KEYBOARD, SettingType.Slider(0f, 48f, 0f)),
@@ -212,6 +213,7 @@ fun readBool(prefs: KeyboardPreferences, key: String): Boolean = when (key) {
     "incognitoMode" -> prefs.incognitoMode
     "autoIncognito" -> prefs.autoIncognito
     "toolsButtonInBar" -> prefs.toolsButtonInBar
+    "customBackgroundEnabled" -> prefs.customBackgroundEnabled
     else -> false
 }
 

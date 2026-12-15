@@ -1,0 +1,20 @@
+{
+ "id": "notokufiarabic",
+ "name": "Noto Kufi Arabic",
+ "author": "BMCodz",
+ "type": "font",
+ "version": "1.0.0",
+ "sizeKb": 176.5,
+ "license": "OFL-1.1",
+ "tags": [
+  "arabic",
+  "latin",
+  "kufi",
+  "bold",
+  "ui"
+ ],
+ "previewUrl": "fonts/notokufiarabic/preview.png",
+ "description": "Noto Kufi Arabic at SemiBold. Heavy, even kufi strokes that stay readable at key size.",
+ "fileUrl": "fonts/notokufiarabic/NotoKufiArabic-SemiBold.ttf",
+ "fileFormat": "ttf"
+}

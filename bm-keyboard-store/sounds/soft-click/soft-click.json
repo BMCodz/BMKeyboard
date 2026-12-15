@@ -1,0 +1,25 @@
+{
+ "id": "soft-click",
+ "name": "Soft Click",
+ "author": "BMCodz",
+ "type": "sound",
+ "version": "1.0.0",
+ "sizeKb": 32.3,
+ "license": "CC0-1.0",
+ "tags": [
+  "subtle",
+  "soft",
+  "clean"
+ ],
+ "previewUrl": "sounds/soft-click/preview.png",
+ "description": "Dome-switch tap: a short filtered noise tick over a faint low thump. Quiet enough for long typing sessions.",
+ "files": {
+  "tap": "sounds/soft-click/tap.ogg",
+  "space": "sounds/soft-click/space.ogg",
+  "enter": "sounds/soft-click/enter.ogg",
+  "delete": "sounds/soft-click/delete.ogg",
+  "shift": "sounds/soft-click/shift.ogg"
+ },
+ "fileUrl": "sounds/soft-click/soft-click.zip",
+ "fileFormat": "zip"
+}

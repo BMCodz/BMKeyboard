@@ -1,0 +1,19 @@
+{
+ "id": "lemonada",
+ "name": "Lemonada",
+ "author": "BMCodz",
+ "type": "font",
+ "version": "1.0.0",
+ "sizeKb": 91.9,
+ "license": "OFL-1.1",
+ "tags": [
+  "arabic",
+  "latin",
+  "handwriting",
+  "casual"
+ ],
+ "previewUrl": "fonts/lemonada/preview.png",
+ "description": "Casual handwritten Arabic. Loose and personal; use it where legibility can give a little to character.",
+ "fileUrl": "fonts/lemonada/Lemonada-Medium.ttf",
+ "fileFormat": "ttf"
+}

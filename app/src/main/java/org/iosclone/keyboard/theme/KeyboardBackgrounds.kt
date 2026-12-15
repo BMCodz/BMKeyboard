@@ -50,4 +50,7 @@ object KeyboardBackgrounds {
     } catch (_: Throwable) { false }
 
     fun remove(context: Context, landscape: Boolean) { file(context, landscape).delete(); cache = null }
+
+    /** Drops the decoded-picture cache (after resets, restores or manual file changes). */
+    fun clearCache() { cache = null }
 }

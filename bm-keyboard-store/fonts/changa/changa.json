@@ -1,0 +1,20 @@
+{
+ "id": "changa",
+ "name": "Changa",
+ "author": "BMCodz",
+ "type": "font",
+ "version": "1.0.0",
+ "sizeKb": 68.9,
+ "license": "OFL-1.1",
+ "tags": [
+  "arabic",
+  "latin",
+  "sans",
+  "condensed",
+  "tall"
+ ],
+ "previewUrl": "fonts/changa/preview.png",
+ "description": "Semi-condensed Arabic sans with tall, open letterforms. Reads well on narrow keys and long words.",
+ "fileUrl": "fonts/changa/Changa-SemiBold.ttf",
+ "fileFormat": "ttf"
+}

@@ -1,0 +1,20 @@
+{
+ "id": "kufam",
+ "name": "Kufam",
+ "author": "BMCodz",
+ "type": "font",
+ "version": "1.0.0",
+ "sizeKb": 291.5,
+ "license": "OFL-1.1",
+ "tags": [
+  "arabic",
+  "latin",
+  "kufi",
+  "playful",
+  "rounded"
+ ],
+ "previewUrl": "fonts/kufam/preview.png",
+ "description": "Kufi with soft, rounded terminals. Geometric but friendly, good for casual themes.",
+ "fileUrl": "fonts/kufam/Kufam-SemiBold.ttf",
+ "fileFormat": "ttf"
+}

@@ -30,6 +30,9 @@ class LiquidGlassPanelDrawable(private val density: Float) : Drawable() {
     /** Your background picture (Settings › Background Image), drawn under a dimming layer. */
     var image: android.graphics.Bitmap? = null
         set(v) { if (field !== v) { field = v; imageShader = null; invalidateSelf() } }
+    /** When true, the image is centred and fitted inside the panel instead of centre-cropped. */
+    var imageFitCenter: Boolean = false
+        set(v) { if (field != v) { field = v; imageShader = null; invalidateSelf() } }
     /** How dark (dark theme) or light the layer over the picture is, 0..255. */
     var imageScrim: Int = 0x40000000
         set(v) { field = v; invalidateSelf() }
@@ -79,13 +82,36 @@ class LiquidGlassPanelDrawable(private val density: Float) : Drawable() {
 
     override fun draw(canvas: Canvas) {
         val bmp = image
-        val sh = bmp?.let { shaderFor(it) }
-        if (sh != null) {
-            imagePaint.shader = sh
-            canvas.drawPath(path, imagePaint)
+        val b = bounds
+        if (bmp != null && imageFitCenter && !b.isEmpty && bmp.width > 0 && bmp.height > 0) {
+            // Fit mode: fill colour around, whole picture centred inside, scrim over the picture only.
+            fill.color = fillColor
+            canvas.drawPath(path, fill)
+            val scale = minOf(b.width().toFloat() / bmp.width, b.height().toFloat() / bmp.height)
+            val dw = bmp.width * scale
+            val dh = bmp.height * scale
+            val dst = RectF(
+                b.left + (b.width() - dw) / 2f,
+                b.top + (b.height() - dh) / 2f,
+                b.left + (b.width() + dw) / 2f,
+                b.top + (b.height() + dh) / 2f
+            )
+            imagePaint.shader = null
+            canvas.save()
+            canvas.clipPath(path)
+            canvas.drawBitmap(bmp, null, dst, imagePaint)
             fill.color = imageScrim
-        } else fill.color = fillColor
-        canvas.drawPath(path, fill)
+            canvas.drawRect(dst, fill)
+            canvas.restore()
+        } else {
+            val sh = bmp?.let { shaderFor(it) }
+            if (sh != null) {
+                imagePaint.shader = sh
+                canvas.drawPath(path, imagePaint)
+                fill.color = imageScrim
+            } else fill.color = fillColor
+            canvas.drawPath(path, fill)
+        }
         canvas.drawPath(path, sheen)
         rim.strokeWidth = 1f * density
         canvas.save()

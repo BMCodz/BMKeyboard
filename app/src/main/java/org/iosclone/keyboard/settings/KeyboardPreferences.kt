@@ -575,6 +575,21 @@ class KeyboardPreferences(context: Context) {
         get() = prefs.getLong("background_stamp", 0L)
         set(value) = prefs.edit().putLong("background_stamp", value).apply()
 
+    /** Custom Background feature: when ON, shows a user‑chosen photo behind the keys. */
+    var customBackgroundEnabled: Boolean
+        get() = prefs.getBoolean("custom_bg_enabled", false)
+        set(value) = prefs.edit().putBoolean("custom_bg_enabled", value).apply()
+
+    /** Absolute path to the user‑chosen background image file (set when image is picked). */
+    var customBackgroundPath: String
+        get() = prefs.getString("custom_bg_path", "") ?: ""
+        set(value) = prefs.edit().putString("custom_bg_path", value).apply()
+
+    /** Scale mode for the custom background image: "crop" or "fit". */
+    var customBackgroundScale: String
+        get() = prefs.getString("custom_bg_scale", "crop") ?: "crop"
+        set(value) = prefs.edit().putString("custom_bg_scale", value.coerceIn("crop", "fit")).apply()
+
     /** Small symbol hints on letter keys, held for that symbol (Gboard style). */
     var symbolHints: Boolean
         get() = prefs.getBoolean("symbol_hints", false)

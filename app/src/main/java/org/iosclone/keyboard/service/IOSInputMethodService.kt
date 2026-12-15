@@ -1181,6 +1181,17 @@ class IOSInputMethodService : InputMethodService(), KeyboardActionListener {
     private fun applyCurrentTheme() {
         updateBlurBackdrop()
         val appearance = appearance()
+        // Background priority: 1) Custom Background, 2) Store Theme, 3) default files.
+        val customBg = if (preferences.customBackgroundEnabled && preferences.customBackgroundPath.isNotBlank()) {
+            val f = java.io.File(preferences.customBackgroundPath)
+            if (f.isFile) android.graphics.BitmapFactory.decodeFile(f.absolutePath) else null
+        } else null
+        val storeTheme = if (preferences.activeStoreThemeId.isNotBlank())
+            BMKThemeRepository.bmkFindInstalled(this, preferences.activeStoreThemeId) else null
+        val storeBg = storeTheme?.let { BMKThemeApplier.bmkBackgroundBitmap(it) }
+        val bgImage = customBg ?: storeBg
+            ?: org.iosclone.keyboard.theme.KeyboardBackgrounds.bitmap(this@IOSInputMethodService,
+                resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE)
         panelDrawable?.apply {
             // Without any blur, see-through glass would show sharp text behind the keys:
             // keep it frosted, but still follow the Transparency slider (default look as
@@ -1197,8 +1208,9 @@ class IOSInputMethodService : InputMethodService(), KeyboardActionListener {
             } else currentTheme.keyboardBackground
             highlightColor = currentTheme.panelHighlight
             // Your background picture, under a layer that keeps the keys readable.
-            image = org.iosclone.keyboard.theme.KeyboardBackgrounds.bitmap(this@IOSInputMethodService,
-                resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE)
+            // Priority: Custom Background → Store Theme → Default portrait/landscape file.
+            image = bgImage
+            imageFitCenter = preferences.customBackgroundEnabled && preferences.customBackgroundPath.isNotBlank() && preferences.customBackgroundScale == "fit"
             imageScrim = org.iosclone.keyboard.theme.ColorMath.withAlpha(
                 if (currentTheme.isDark) 0xFF000000.toInt() else 0xFFFFFFFF.toInt(), preferences.backgroundDim * 255 / 100)
         }
@@ -1209,16 +1221,18 @@ class IOSInputMethodService : InputMethodService(), KeyboardActionListener {
         keyboardView?.applyTheme(currentTheme)
         // BM Store themes: show the downloaded background and key-face textures. Color themes
         // have no bitmaps, so they keep the normal panel background and the palette above.
-        val storeId = preferences.activeStoreThemeId
-        val storeTheme = if (storeId.isNotBlank()) BMKThemeRepository.bmkFindInstalled(this, storeId) else null
         if (storeTheme != null) {
             val bgBitmap = BMKThemeApplier.bmkBackgroundBitmap(storeTheme)
             if (bgBitmap != null) {
-                // Draw the theme picture through the panel drawable itself. It is clipped to the
-                // keyboard's rounded bounds and centre-cropped there, and it reports no intrinsic
-                // size, so the 1080x1920 bitmap can never enlarge the wrap-content keyboard.
-                panelDrawable?.image = bgBitmap
-                panelDrawable?.imageScrim = 0
+                // Only when Custom Background is NOT active: Custom takes priority per
+                // bgImage above, which already covers store/default fallback.
+                if (!(preferences.customBackgroundEnabled && preferences.customBackgroundPath.isNotBlank())) {
+                    // Draw the theme picture through the panel drawable itself. It is clipped to the
+                    // keyboard's rounded bounds and centre-cropped there, and it reports no intrinsic
+                    // size, so the 1080x1920 bitmap can never enlarge the wrap-content keyboard.
+                    panelDrawable?.image = bgBitmap
+                    panelDrawable?.imageScrim = 0
+                }
             }
             // Always keep the panel as the view background (never the raw bitmap).
             rootLayout?.background = panelDrawable

@@ -1,0 +1,25 @@
+{
+ "id": "bubble-pop",
+ "name": "Bubble Pop",
+ "author": "BMCodz",
+ "type": "sound",
+ "version": "1.0.0",
+ "sizeKb": 31.1,
+ "license": "CC0-1.0",
+ "tags": [
+  "playful",
+  "water",
+  "pop"
+ ],
+ "previewUrl": "sounds/bubble-pop/preview.png",
+ "description": "Liquid bubble: a fast upward pitch bend with no transient. Soft and playful, easy on the ear.",
+ "files": {
+  "tap": "sounds/bubble-pop/tap.ogg",
+  "space": "sounds/bubble-pop/space.ogg",
+  "enter": "sounds/bubble-pop/enter.ogg",
+  "delete": "sounds/bubble-pop/delete.ogg",
+  "shift": "sounds/bubble-pop/shift.ogg"
+ },
+ "fileUrl": "sounds/bubble-pop/bubble-pop.zip",
+ "fileFormat": "zip"
+}

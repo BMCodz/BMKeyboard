@@ -83,6 +83,8 @@ fun KeyboardPreview(
     overrideTheme: ThemeColors? = null,
     /** Store preview: local/downloaded background image (null keeps the normal panel). */
     overrideBackgroundBitmap: android.graphics.Bitmap? = null,
+    /** Content scale for the overridden background bitmap (defaults to Crop). */
+    overrideBackgroundContentScale: ContentScale = ContentScale.Crop,
     /** Store preview: local/downloaded key-face texture for image themes. */
     overrideKeyFaceBitmap: android.graphics.Bitmap? = null,
     onKeyPicked: (String) -> Unit = {}
@@ -102,7 +104,7 @@ fun KeyboardPreview(
             Image(
                 bitmap = overrideBackgroundBitmap.asImageBitmap(),
                 contentDescription = null,
-                contentScale = ContentScale.Crop,
+                contentScale = overrideBackgroundContentScale,
                 modifier = Modifier.matchParentSize()
             )
         }

@@ -1,0 +1,20 @@
+{
+  "items": [
+    {
+      "id": "welcome-v1",
+      "title": "Welcome to BMKeyboard",
+      "subtitle": "New themes, stickers, and a redesigned Settings screen.",
+      "actionUrl": "https://github.com/BMCodz",
+      "actionLabel": "Learn More",
+      "date": "2026-12-15"
+    },
+    {
+      "id": "sticker-packs-v1",
+      "title": "New Sticker Packs",
+      "subtitle": "Cat Memes, Pixel Art, Space Adventure and more in the Store.",
+      "actionUrl": "bmkeyboard://open?tab=stickers",
+      "actionLabel": "Open Store",
+      "date": "2026-12-15"
+    }
+  ]
+}

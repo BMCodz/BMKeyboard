@@ -23,8 +23,13 @@ class KeyboardPreferences(context: Context) {
         set(value) = prefs.edit().putString("theme_mode", value.name).apply()
 
     var keyboardHeightFactor: Float
-        get() = prefs.getFloat("keyboard_height_factor", 1.0f)
-        set(value) = prefs.edit().putFloat("keyboard_height_factor", value).apply()
+        // Stored as a multiplier, not a percentage: 1.0 is the stock height. The Settings
+        // slider works in percent and converts on both sides (readSlider/writeSlider).
+        // Clamped on read as well as write, so a value the old broken slider left behind
+        // (anything above 1.4) comes back as the tallest height the app offers instead of a
+        // keyboard that covers the screen. Landscape Height already guarded itself this way.
+        get() = prefs.getFloat("keyboard_height_factor", 1.0f).coerceIn(0.70f, 1.40f)
+        set(value) = prefs.edit().putFloat("keyboard_height_factor", value.coerceIn(0.70f, 1.40f)).apply()
 
     var bottomSpacingDp: Int
         get() = prefs.getInt("bottom_spacing_dp", 0)
@@ -550,10 +555,15 @@ class KeyboardPreferences(context: Context) {
         get() = prefs.getString("toolbar_tools", null)?.split(',')?.filter { it.isNotBlank() } ?: DEFAULT_TOOLS
         set(value) = prefs.edit().putString("toolbar_tools", value.distinct().joinToString(",")).apply()
 
-    /** A ⋮ button in the prediction bar that opens the tools bar. */
+    /** The tools icon in the prediction bar: it takes the clipboard's place and opens the panel. */
     var toolsButtonInBar: Boolean
         get() = prefs.getBoolean("tools_button_in_bar", false)
         set(value) = prefs.edit().putBoolean("tools_button_in_bar", value).apply()
+
+    /** After a pick in the tools panel, keep it open instead of closing it (default: close). */
+    var toolsPanelStayOpen: Boolean
+        get() = prefs.getBoolean("tools_panel_stay_open", false)
+        set(value) = prefs.edit().putBoolean("tools_panel_stay_open", value).apply()
 
     /** Clipboard items older than this many minutes are removed (pinned stay). 0 = never. */
     var clipboardExpiryMinutes: Int

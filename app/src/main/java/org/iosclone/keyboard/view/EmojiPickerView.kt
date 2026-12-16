@@ -10,6 +10,7 @@ import android.graphics.drawable.ColorDrawable
 import android.graphics.drawable.GradientDrawable
 import android.util.AttributeSet
 import android.view.Gravity
+import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
 import android.view.Window
@@ -205,6 +206,21 @@ class EmojiPickerView @JvmOverloads constructor(
                 if (barCat != currentCategory) { currentCategory = barCat; updateCategoryIconHighlights() }
             }
         })
+        // The emoji list ends here: one more swipe carries on into the sticker packs, with a
+        // light tick so it feels like stepping into the next pack.
+        recyclerView.addOnItemTouchListener(object : RecyclerView.SimpleOnItemTouchListener() {
+            private var downX = 0f
+            private var armed = false
+            override fun onInterceptTouchEvent(rv: RecyclerView, e: MotionEvent): Boolean {
+                when (e.actionMasked) {
+                    MotionEvent.ACTION_DOWN -> { downX = e.x; armed = !rv.canScrollHorizontally(1) }
+                    MotionEvent.ACTION_MOVE ->
+                        if (armed && downX - e.x > 64 * d) { armed = false; enterStickersFromEnd() }
+                    MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> armed = false
+                }
+                return false
+            }
+        })
         addView(recyclerView)
 
         // The sticker browser shares the grid's space and is swapped in by the
@@ -243,7 +259,9 @@ class EmojiPickerView @JvmOverloads constructor(
             val p = (5 * d).toInt()
             setPadding(p, p, p, p)
             scaleType = ImageView.ScaleType.FIT_CENTER
-            setImageResource(org.iosclone.keyboard.R.drawable.ic_sticker)
+            // The real sticker glyph once it is in the project, the old placeholder otherwise.
+            val stickerGlyph = resources.getIdentifier("ic_toolbar_sticker", "drawable", context.packageName)
+            setImageResource(if (stickerGlyph != 0) stickerGlyph else org.iosclone.keyboard.R.drawable.ic_sticker)
             contentDescription = tr("Stickers")
             setOnClickListener { if (stickerMode) exitStickerMode() else showStickers() }
         }
@@ -416,11 +434,27 @@ class EmojiPickerView @JvmOverloads constructor(
         if (!stickerMode) return
         stickerMode = false
         stickerBrowser.visibility = View.GONE
+        stickerBrowser.translationX = 0f
+        stickerBrowser.alpha = 1f
         sectionTitle.visibility = View.VISIBLE
         recyclerView.visibility = View.VISIBLE
         categoryBar.visibility = View.VISIBLE
         searchRow.visibility = View.VISIBLE
         updateCategoryIconHighlights()
+    }
+
+    /**
+     * The emoji list ran out under the finger: a light tick, then the packs slide in from the
+     * right as if the grid carried on into them.
+     */
+    private fun enterStickersFromEnd() {
+        if (stickerMode || isSearching) return
+        recyclerView.performHapticFeedback(android.view.HapticFeedbackConstants.CLOCK_TICK)
+        stickerBrowser.currentTab = StickerBrowserView.StickerTab.PACKS
+        showStickers()
+        stickerBrowser.translationX = width.toFloat().coerceAtLeast(1f)
+        stickerBrowser.alpha = 0f
+        stickerBrowser.animate().translationX(0f).alpha(1f).setDuration(Motion.durationMs(240)).start()
     }
 
     /** Tests: the embedded sticker browser. */

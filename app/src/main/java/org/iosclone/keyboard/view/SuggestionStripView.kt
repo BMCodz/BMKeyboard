@@ -78,7 +78,7 @@ class SuggestionStripView @JvmOverloads constructor(
     private val pasteRect = RectF()
     private val toolsRect = RectF()
     private val incognitoRect = RectF()
-    private val toolsIcon: Drawable? by lazy { drawable("ic_more_vert") }
+    private val toolsIcon: Drawable? by lazy { drawable("ic_chevron_right") }
     private val incognitoIcon: Drawable? by lazy { drawable("ic_t_incognito") }
     private var pressed: Int = NONE
     private val clipboardIcon: Drawable? = drawable("ic_clipboard")
@@ -162,8 +162,10 @@ class SuggestionStripView @JvmOverloads constructor(
         orbRect.setEmpty(); clipRect.setEmpty(); toolsRect.setEmpty(); incognitoRect.setEmpty()
         if (showOrb) { orbRect.set(left, 0f, left + btn, h); left += btn }
         if (incognito) { incognitoRect.set(left, 0f, left + 28f * d, h); left += 28f * d }
+        // One icon at the trailing edge, never two: the tools chevron takes the clipboard's own
+        // slot, and the clipboard itself lives inside the panel.
         if (showClipboardButton) { clipRect.set(right - btn, 0f, right, h); right -= btn }
-        if (showToolsButton) { toolsRect.set(right - btn * 0.8f, 0f, right, h); right -= btn * 0.8f }
+        if (showToolsButton) { toolsRect.set(right - btn, 0f, right, h); right -= btn }
         val slotW = (right - left) / 3f
         for (i in 0..2) slotRects[i].set(left + slotW * i, 0f, left + slotW * (i + 1), h)
         pasteRect.setEmpty()
@@ -206,7 +208,11 @@ class SuggestionStripView @JvmOverloads constructor(
             val cx = toolsRect.centerX().toInt(); val cy = toolsRect.centerY().toInt()
             it.setBounds(cx - s / 2, cy - s / 2, cx + s / 2, cy + s / 2)
             it.setTint(if (pressed == TOOLS) theme.accentBlue else theme.textSecondary)
+            // Closed, the chevron points into the row: the panel opens away from the edge.
+            canvas.save()
+            canvas.rotate(180f, cx.toFloat(), cy.toFloat())
             it.draw(canvas)
+            canvas.restore()
         }
         if (incognito) incognitoIcon?.let {
             val s = (18f * d).toInt()

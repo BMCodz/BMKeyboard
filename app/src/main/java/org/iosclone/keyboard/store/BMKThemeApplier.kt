@@ -34,13 +34,28 @@ object BMKThemeApplier {
         "suggestionBar" to bmkParseColor(theme.colors.suggestionBar)
     )
 
+    // Decoded once per file version. The keyboard asks for these on every theme apply, i.e.
+    // after every settings change, so decoding again each time is pure main-thread cost.
+    private var keyFaceCache: Triple<String, Long, Bitmap>? = null
+    private var backgroundCache: Triple<String, Long, Bitmap>? = null
+
     /** Local key-face bitmap for image themes, or null. */
-    fun bmkKeyFaceBitmap(theme: BMKTheme): Bitmap? =
-        theme.localKeyFacePath?.let { p -> File(p).takeIf { it.exists() }?.let { BitmapFactory.decodeFile(it.absolutePath) } }
+    fun bmkKeyFaceBitmap(theme: BMKTheme): Bitmap? {
+        val f = theme.localKeyFacePath?.let(::File)?.takeIf { it.isFile } ?: return null
+        keyFaceCache?.let { (path, stamp, bmp) -> if (path == f.path && stamp == f.lastModified()) return bmp }
+        val bmp = runCatching { BitmapFactory.decodeFile(f.absolutePath) }.getOrNull() ?: return null
+        keyFaceCache = Triple(f.path, f.lastModified(), bmp)
+        return bmp
+    }
 
     /** Local background bitmap for image themes, or null. */
-    fun bmkBackgroundBitmap(theme: BMKTheme): Bitmap? =
-        theme.localBackgroundPath?.let { p -> File(p).takeIf { it.exists() }?.let { BitmapFactory.decodeFile(it.absolutePath) } }
+    fun bmkBackgroundBitmap(theme: BMKTheme): Bitmap? {
+        val f = theme.localBackgroundPath?.let(::File)?.takeIf { it.isFile } ?: return null
+        backgroundCache?.let { (path, stamp, bmp) -> if (path == f.path && stamp == f.lastModified()) return bmp }
+        val bmp = runCatching { BitmapFactory.decodeFile(f.absolutePath) }.getOrNull() ?: return null
+        backgroundCache = Triple(f.path, f.lastModified(), bmp)
+        return bmp
+    }
 
     /**
      * Applies [themeId] to the live keyboard by writing it to [prefs].activeStoreThemeId.

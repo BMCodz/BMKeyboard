@@ -48,6 +48,8 @@ import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.iosclone.keyboard.settings.KeyboardPreferences
+import androidx.compose.foundation.layout.statusBarsPadding
+import org.iosclone.keyboard.settings.ui.BMKStatusBar
 import org.iosclone.keyboard.settings.ui.KeyboardPreview
 import org.iosclone.keyboard.theme.AppearanceStore
 import org.iosclone.keyboard.theme.ThemeColors
@@ -63,6 +65,8 @@ fun BMKThemeDetailScreen(
 ) {
     val context = LocalContext.current
     val dark = isSystemInDarkTheme()
+    // A page of its own: its own bar colour and its own icon tint.
+    BMKStatusBar(dark)
     val bg = if (dark) Color(0xFF000000) else Color(0xFFF2F2F7)
     val card = if (dark) Color(0xFF1C1C1E) else Color.White
     val textPrimary = if (dark) Color.White else Color.Black
@@ -95,7 +99,7 @@ fun BMKThemeDetailScreen(
         previewKeyFaceBitmap = loaded.second
     }
 
-    Column(Modifier.fillMaxSize().background(bg)) {
+    Column(Modifier.fillMaxSize().background(bg).statusBarsPadding()) {
         Row(
             Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically

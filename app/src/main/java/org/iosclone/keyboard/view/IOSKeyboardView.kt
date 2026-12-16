@@ -370,7 +370,10 @@ class IOSKeyboardView @JvmOverloads constructor(
     private fun heightFactor(): Float {
         val land = resources.configuration.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE
         val l = preferences.landscapeHeightFactor
-        return if (land && l > 0f) l else preferences.keyboardHeightFactor
+        // Bounded here as well as in the preference: the keyboard is measured from this number,
+        // so a stored value outside the range the slider offers would draw a keyboard taller
+        // than the screen and leave one row of letters visible.
+        return if (land && l > 0f) l.coerceIn(0.50f, 1.40f) else preferences.keyboardHeightFactor.coerceIn(0.70f, 1.40f)
     }
 
     /** iOS key height for this device class, in dp. */

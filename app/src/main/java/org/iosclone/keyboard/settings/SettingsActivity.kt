@@ -21,21 +21,25 @@ class SettingsActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // Draw behind the status bar, so the bar is the page's own colour instead of a strip of
+        // the window background. Every Settings page pads its content by the status-bar inset
+        // (home, subpages, store, theme page), so nothing moves under it; the colour and the icon
+        // tint are set per page by BMKStatusBar().
+        androidx.core.view.WindowCompat.setDecorFitsSystemWindows(window, false)
         preferences = KeyboardPreferences(this)
         org.iosclone.keyboard.view.Motion.fontDir = CustomFonts.dir(this)
         // Before anything writes settings: new install or update (tiny APK, 1.6.0).
         FirstRun.decide(this, preferences)
         org.iosclone.keyboard.i18n.I18n.init(this)
         preferences.setUpKeyboardLanguageOnce()
-        FirstRun.restoreAfterUpdate(this, preferences)
-        if (intent?.getBooleanExtra("apply_ios_emoji", false) == true) org.iosclone.keyboard.settings.ui.IosEmojiStart.pending = true
-        if (intent?.getBooleanExtra("open_stickers", false) == true) org.iosclone.keyboard.settings.ui.StickerSettingsStart.pending = true
-        intent?.getIntExtra(EXTRA_OPEN_STORE_TAB, 0)?.takeIf { it > 0 }?.let {
-            org.iosclone.keyboard.settings.ui.SettingsStart.pendingStoreTab = it
+        // Neither call is needed to draw the first frame: sync is a JobScheduler binder round trip
+        // and restoreAfterUpdate reads network state and file stats. Run them once the window has
+        // painted, so opening Settings from the keyboard does not queue them ahead of the frame.
+        window.decorView.post {
+            FirstRun.restoreAfterUpdate(this, preferences)
+            UpdateJobService.sync(this)
+            if (preferences.autoUpdateEnabled) requestNotificationPermissionIfNeeded()
         }
-        sharedSetupFrom(intent)?.let { org.iosclone.keyboard.settings.ui.SharedSetupStart.pendingCode = it }
-        UpdateJobService.sync(this)
-        if (preferences.autoUpdateEnabled) requestNotificationPermissionIfNeeded()
 
         setContent {
             IOSSettingsTheme {

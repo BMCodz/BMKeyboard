@@ -9,13 +9,17 @@
 
 package org.iosclone.keyboard.settings.ui
 
-import android.app.Activity
 import android.content.Context
 import android.content.Intent
 import android.content.SharedPreferences
 import android.net.Uri
 import android.util.Log
 import android.widget.Toast
+import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -55,7 +59,6 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
-import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -63,7 +66,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
-import androidx.core.view.WindowCompat
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.iosclone.keyboard.i18n.I18n
@@ -119,7 +121,6 @@ private fun iconBg(dark: Boolean) = if (dark) Color(0xFF8E8E93) else Color.Black
 @Composable
 fun BMKSettingsScreen(prefs: KeyboardPreferences) {
     val context = LocalContext.current
-    val view = LocalView.current
     val dark = isSystemInDarkTheme()
 
     var stateTick by remember { mutableIntStateOf(0) }
@@ -132,17 +133,9 @@ fun BMKSettingsScreen(prefs: KeyboardPreferences) {
         onDispose { sp.unregisterOnSharedPreferenceChangeListener(listener) }
     }
 
-    DisposableEffect(view) {
-        val window = (view.context as? Activity)?.window
-        val original = window?.statusBarColor
-        if (window != null) {
-            window.statusBarColor = android.graphics.Color.TRANSPARENT
-            WindowCompat.getInsetsController(window, view).isAppearanceLightStatusBars = !dark
-        }
-        onDispose {
-            if (window != null && original != null) window.statusBarColor = original
-        }
-    }
+    // The bar takes this page's colour, and its icons follow the page. One call covers the home
+    // page and every subpage, because they are all drawn inside this composable.
+    BMKStatusBar(dark)
 
     val appearanceStore = remember { AppearanceStore(context) }
     var appearanceConfig by remember { mutableStateOf(appearanceStore.load()) }
@@ -155,6 +148,14 @@ fun BMKSettingsScreen(prefs: KeyboardPreferences) {
     var showStore by remember { mutableStateOf(false) }
     var storeInitialTab by remember { mutableIntStateOf(0) }
     var showLanguagePicker by remember { mutableStateOf(false) }
+
+    // The system back button walks the Settings stack instead of leaving the app: a subpage first,
+    // then Settings itself. Only enabled while a subpage is open, so the home page's own handler
+    // (which clears the search field) keeps working untouched. The store is a Dialog and already
+    // closes itself on back.
+    BackHandler(enabled = subpage != null) {
+        subpage = null
+    }
 
     // Consume a pending "open store tab" request (from SettingsActivity intent or the store button).
     LaunchedEffect(Unit) {
@@ -173,16 +174,6 @@ fun BMKSettingsScreen(prefs: KeyboardPreferences) {
             subpage = "emoji"
         }
     }
-
-    val isCollapsed by remember {
-        derivedStateOf {
-            listState.firstVisibleItemIndex > 0 || listState.firstVisibleItemScrollOffset > 30
-        }
-    }
-    val topBarAlpha by animateFloatAsState(
-        targetValue = if (isCollapsed) 1f else 0f,
-        label = "SettingsTopBarAlpha"
-    )
 
     val _tick = stateTick
     val bg = bgColor(dark)
@@ -236,50 +227,23 @@ fun BMKSettingsScreen(prefs: KeyboardPreferences) {
                 onOpenAlert = { alertSpec = it },
                 onOpenLanguagePicker = { showLanguagePicker = true },
             )
-        } else {
-            BMKMainPage(
+          } else {
+            // v7 home: the large title, the search field and the compact bar all live in
+            // BMKSettingsV6Home, so this screen keeps only the subpage routing.
+            BMKSettingsV6Home(
                 prefs = prefs,
                 dark = dark,
                 stateTick = stateTick,
                 listState = listState,
                 query = query,
                 onQuery = { query = it },
-                appearance = appearanceConfig,
                 onOpenSubpage = { subpage = it },
-                onOpenSheet = { sheetSpec = it },
-                onOpenStore = { storeInitialTab = 0; showStore = true },
+                onOpenStoreTab = { tab -> storeInitialTab = tab; showStore = true },
                 onOpenLanguagePicker = { showLanguagePicker = true },
+                onOpenSheet = { sheetSpec = it },
                 onOpenAlert = { alertSpec = it },
                 onWhatsNewTap = onWhatsNewTap,
             )
-        }
-
-        if (subpage == null) {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .background(bg.copy(alpha = topBarAlpha * 0.95f))
-                    .statusBarsPadding()
-                    .height(44.dp)
-                    .align(Alignment.TopCenter)
-            ) {
-                if (topBarAlpha > 0.05f) {
-                    Text(
-                        "Settings",
-                        style = TextStyle(
-                            fontWeight = FontWeight.SemiBold,
-                            fontSize = 17.sp,
-                            color = textPrimary(dark)
-                        ),
-                        modifier = Modifier.align(Alignment.Center).alpha(topBarAlpha)
-                    )
-                    HorizontalDivider(
-                        modifier = Modifier.align(Alignment.BottomCenter),
-                        color = textSecondary(dark).copy(alpha = topBarAlpha * 0.5f),
-                        thickness = 0.5.dp
-                    )
-                }
-            }
         }
 
         sheetSpec?.let { spec -> IOSActionSheet(spec) { sheetSpec = null } }
@@ -561,6 +525,7 @@ private fun BMKSubpage(
         "emoji" -> "Emoji & Stickers"
         "update" -> "Software Update"
         "data" -> "Data & Backup"
+        "words" -> "Text Replacement & Word Lists"
         else -> category?.title ?: "Settings"
     }
 
@@ -574,24 +539,34 @@ private fun BMKSubpage(
         if (category != null) SettingsRegistry.byCategory(category) else emptyList()
     }
 
-    Box(Modifier.fillMaxSize().background(bg)) {
-        Column(Modifier.fillMaxSize().statusBarsPadding()) {
-            Row(
-                Modifier.fillMaxWidth().height(44.dp).padding(horizontal = 4.dp, vertical = 4.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                IconButton(onClick = onBack) {
-                    Icon(Icons.Filled.ArrowBack, contentDescription = "Back", tint = textP)
-                }
-                Text(title, style = TextStyle(fontWeight = FontWeight.SemiBold, fontSize = 17.sp, color = textP))
-            }
-            HorizontalDivider(Modifier.fillMaxWidth(), color = textSecondary(dark), thickness = 0.5.dp)
+    // The same shape as the home page: a large title that scrolls away and a compact bar that
+    // takes over, so every Settings page behaves the same way.
+    val subListState = rememberLazyListState()
+    val subCollapsed by remember {
+        derivedStateOf {
+            subListState.firstVisibleItemIndex > 0 || subListState.firstVisibleItemScrollOffset > 30
+        }
+    }
 
-            LazyColumn(
-                modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(bottom = 40.dp, start = 16.dp, end = 16.dp),
-            ) {
-                item { Spacer(Modifier.height(16.dp)) }
+    Box(Modifier.fillMaxSize().background(bg)) {
+        LazyColumn(
+            state = subListState,
+            modifier = Modifier.fillMaxSize().statusBarsPadding(),
+            // No horizontal padding on the page: the v7 cards, the preview and the glass
+            // cards all carry their own 16 dp, so a 16 dp page padding inset every subpage
+            // twice as far as the home page and left a wide empty gutter.
+            contentPadding = PaddingValues(bottom = 40.dp),
+        ) {
+            item {
+                Text(
+                    title,
+                    fontSize = V7Type.largeTitle,
+                    fontWeight = FontWeight.Bold,
+                    color = textP,
+                    modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 12.dp)
+                )
+            }
+            item { Spacer(Modifier.height(4.dp)) }
 
                 if (id == "keyboard") {
                     item { KeyboardPreview(prefs, appearance, sizeKey = null) }
@@ -603,15 +578,17 @@ private fun BMKSubpage(
                     item { Spacer(Modifier.height(16.dp)) }
                 }
 
-                // Generic subpage section (all except appearance, which has its own custom order)
+                // Generic subpage sections, split into the short groups SettingsSubpageModel
+                // describes, so a long page reads as a few small cards (appearance keeps its
+                // own custom order below).
                 if (id != "appearance" && specs.isNotEmpty()) {
-                    item { BMKSectionHeader(sectionHeaderTitle.uppercase(), dark) }
-                    item { Spacer(Modifier.height(8.dp)) }
                     item {
-                        BMKRegistryCard(
-                            specs = specs, prefs = prefs, dark = dark, stateTick = stateTick,
-                            onOpenSheet = onOpenSheet, onOpenStore = onOpenStore,
-                            alertSpec = onOpenAlert, sheetSpec = onOpenSheet,
+                        BMKSpecGroups(
+                            id = id, specs = specs, prefs = prefs, dark = dark, stateTick = stateTick,
+                            fallbackHeader = sectionHeaderTitle,
+                            onOpenSheet = onOpenSheet,
+                            onOpenStoreTab = { onOpenStore() },
+                            onOpenAlert = onOpenAlert,
                             onOpenLanguagePicker = onOpenLanguagePicker,
                         )
                     }
@@ -684,7 +661,7 @@ private fun BMKSubpage(
                             val storeId = prefs.activeStoreThemeId
                             when {
                                 themeMode == ThemeMode.STORE && storeId.isNotBlank() -> {
-                                    val name = BMKThemeRepository.bmkFindInstalled(context, storeId)?.name ?: "Custom Theme"
+                                    val name = remember(storeId) { BMKThemeRepository.bmkFindInstalled(context, storeId)?.name } ?: "Custom Theme"
                                     IOSSettingsActionRow(title = "Active Theme", trailingText = name, onClick = { onOpenStore() })
                                 }
                                 themeMode == ThemeMode.STORE -> {
@@ -712,8 +689,13 @@ private fun BMKSubpage(
                             ThemeEngine.finish(ThemeEngine.apply(withStore, appearance), appearance, prefs.blueAccents)
                         }
                         val customActive = prefs.customBackgroundEnabled && prefs.customBackgroundPath.isNotBlank() && java.io.File(prefs.customBackgroundPath).isFile
+                        // Decoded once per file version through the shared cache, not on every
+                        // recomposition of this item (the old code decoded the whole photo here).
+                        val customBg = remember(prefs.customBackgroundPath, prefs.backgroundStamp, customActive) {
+                            if (customActive) org.iosclone.keyboard.theme.KeyboardBackgrounds.bitmapAt(prefs.customBackgroundPath) else null
+                        }
                         val effectiveBg = if (customActive) {
-                            android.graphics.BitmapFactory.decodeFile(prefs.customBackgroundPath)
+                            customBg
                         } else {
                             storeTheme?.let { BMKThemeApplier.bmkBackgroundBitmap(it) }
                                 ?: org.iosclone.keyboard.theme.KeyboardBackgrounds.bitmap(context, false)
@@ -787,45 +769,38 @@ private fun BMKSubpage(
                     item { Spacer(Modifier.height(16.dp)) }
                 }
 
-                // ---- Per-subpage extras ----
-                when (id) {
-                    "keyboard" -> {
-                        item { SizeExtrasSection(prefs) }
-                    }
-                    "data" -> {
-                        item {
-                            BMKSettingsSection(
-                                title = "DATA & BACKUP",
-                                dark = dark,
-                                rows = listOf(
-                                    BMKRowItem("Share My Setup", "comingSoon", Icons.Filled.Edit, AccentBlue),
-                                    BMKRowItem("Back Up Everything", "comingSoon", Icons.Filled.Refresh, AccentBlue),
-                                    BMKRowItem("Restore Backup", "comingSoon", Icons.Filled.List, AccentBlue),
-                                    BMKRowItem("Uninstall iOS Keyboard", "comingSoon", Icons.Filled.Lock, AccentBlue),
-                                ),
-                                onNavigate = { Toast.makeText(context, "Coming soon", Toast.LENGTH_SHORT).show() },
-                            )
-                        }
-                        item { Spacer(Modifier.height(16.dp)) }
-                    }
-                    "update" -> {
-                        item {
-                            BMKSettingsSection(
-                                title = "SOFTWARE UPDATE",
-                                dark = dark,
-                                rows = listOf(
-                                    BMKRowItem("Software Update — Check", "comingSoon", Icons.Filled.Refresh, AccentBlue),
-                                ),
-                                onNavigate = { Toast.makeText(context, "Checking… (not wired yet)", Toast.LENGTH_SHORT).show() },
-                            )
-                        }
-                        item { Spacer(Modifier.height(16.dp)) }
-                    }
+                // ---- Per-subpage extras: motion & key font, layout tools and word lists,
+                // setup links and backups, the real update check, clipboard clean-up ----
+                item {
+                    BMKSettingsV6Extras(
+                        id = id, prefs = prefs, dark = dark,
+                        appearance = appearance,
+                        onAppearanceChange = onAppearanceChange,
+                        onOpenSheet = onOpenSheet,
+                        onOpenAlert = onOpenAlert,
+                    )
                 }
+                // Landscape Height, Side Padding and Landscape Side Padding used to be drawn
+                // a second time here by SizeExtrasSection: the same three sliders as the
+                // POSITION card above, in the old glass style, with their own conversion. The
+                // registry rows are the single copy now (SizeExtrasSection stays in
+                // ExtraSettings as the reference it is), so one drag moves one number.
 
                 item { Spacer(Modifier.navigationBarsPadding().height(118.dp)) }
             }
-        }
+
+            AnimatedVisibility(
+                visible = subCollapsed,
+                enter = fadeIn(tween(120)),
+                exit = fadeOut(tween(120)),
+                modifier = Modifier.align(Alignment.TopCenter),
+            ) {
+                V7CompactBar(
+                    title = title,
+                    dark = dark,
+                    onBack = onBack,
+                )
+            }
     }
 }
 
@@ -923,7 +898,10 @@ private fun BMKWhatsNewCard(
 
     Box(
         modifier = Modifier
-            .width(280.dp)
+            // The page gives this card its 16 dp margins; the card takes the rest of the
+            // width, like a Settings card, instead of stopping at 280 dp and leaving the
+            // next one visible beside it.
+            .fillMaxWidth()
             .clip(RoundedCornerShape(12.dp))
             .background(cardBg)
             .clickable { onTap(item) }
@@ -1079,7 +1057,7 @@ private fun BMKSectionHeader(title: String, dark: Boolean) {
     Text(
         title.uppercase(),
         style = TextStyle(fontWeight = FontWeight.Normal, fontSize = 13.sp, color = sectionHeaderColor(dark)),
-        modifier = Modifier.padding(bottom = 6.dp, start = 4.dp)
+        modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 6.dp)
     )
 }
 
@@ -1131,7 +1109,17 @@ private fun BMKRegistryCard(
 ) {
     val _tick = stateTick
     val context = LocalContext.current
-    if (specs.isEmpty()) return
+    // v7: the Appearance page draws through the same flat card and icon rows as the rest of
+    // Settings, so the two do not look like two different apps. The old glass rendering below
+    // stays as the reference it is and is no longer reached.
+    if (specs.isNotEmpty()) {
+        BMKSpecCard(
+            specs = specs, prefs = prefs, dark = dark, stateTick = stateTick,
+            onOpenSheet = onOpenSheet, onOpenStoreTab = { onOpenStore() },
+            onOpenAlert = alertSpec, onOpenLanguagePicker = onOpenLanguagePicker,
+        )
+        return
+    }
     IOSGroupedCard {
         specs.forEachIndexed { index, spec ->
             val isLast = index == specs.lastIndex

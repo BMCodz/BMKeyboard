@@ -75,7 +75,9 @@ import org.iosclone.keyboard.view.ClipboardDrawerView
 import org.iosclone.keyboard.view.EmojiPickerView
 import org.iosclone.keyboard.view.IOSContextMenu
 import org.iosclone.keyboard.view.IOSKeyboardView
+import org.iosclone.keyboard.view.Motion
 import org.iosclone.keyboard.view.SuggestionStripView
+import org.iosclone.keyboard.view.ToolsPanelView
 import org.iosclone.keyboard.writingtools.WritingToolsPanelView
 
 class IOSInputMethodService : InputMethodService(), KeyboardActionListener {
@@ -103,6 +105,11 @@ class IOSInputMethodService : InputMethodService(), KeyboardActionListener {
     private var panelDrawable: LiquidGlassPanelDrawable? = null
     private var keyPopupOverlayView: org.iosclone.keyboard.view.KeyPopupOverlayView? = null
     private var suggestionStripView: SuggestionStripView? = null
+    /** The row the prediction bar and the tools panel share: one replaces the other in place. */
+    private var stripHost: FrameLayout? = null
+    /** The tools, in the prediction bar's own row instead of a capsule over the keyboard. */
+    private var toolsPanelView: ToolsPanelView? = null
+    private var toolsPanelOpen = false
     private var contentContainer: LinearLayout? = null
     private var keyboardView: IOSKeyboardView? = null
     private var emojiPickerView: EmojiPickerView? = null
@@ -143,7 +150,10 @@ class IOSInputMethodService : InputMethodService(), KeyboardActionListener {
     }
     private val refreshFromPrefs = Runnable {
         appearanceCache = null
-                if (rootLayout?.isAttachedToWindow == true) {
+                // A hidden keyboard (Settings open on top of it) needs no live restyle: the whole
+                // chain below runs again from onStartInputView when the keyboard comes back, so
+                // running it here only takes frames away from the screen that is on top.
+                if (rootLayout?.isAttachedToWindow == true && isInputViewShown) {
             applyNonVisualSettings()
             currentTheme = resolveThemeForKeyboard()
             configureWindowTranslucency(window?.window)
@@ -594,7 +604,7 @@ class IOSInputMethodService : InputMethodService(), KeyboardActionListener {
                 clipPasted(pasteText)
             }
             onClipboardRequested = { showClipboardDrawer() }
-            onToolsRequested = { showToolsBar(null) }
+            onToolsRequested = { toggleToolsPanel() }
             onStatusTapped = {
                 // tr("Download the offline voice model…") and similar hints open Settings.
                 if (!voiceDictationEngine.isDictationActive) openSettings()
@@ -602,7 +612,19 @@ class IOSInputMethodService : InputMethodService(), KeyboardActionListener {
             onWritingToolsRequested = { openWritingTools() }
             onSwipe = if (preferences.swipeUndoRedo) { dir -> undoRedo(redo = dir > 0) } else null
         }
-        rootLayout?.addView(suggestionStripView)
+        // The prediction bar and the tools panel share one row, so opening the tools swaps
+        // them in place instead of floating a capsule over the keyboard.
+        val host = FrameLayout(this).apply {
+            layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, (46 * density).toInt())
+        }
+        suggestionStripView?.let { strip ->
+            host.addView(
+                strip,
+                FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT)
+            )
+        }
+        stripHost = host
+        rootLayout?.addView(host)
 
         // 3. Content: emoji / clipboard panels stacked above the key area
         contentContainer = LinearLayout(this).apply {
@@ -1184,8 +1206,7 @@ class IOSInputMethodService : InputMethodService(), KeyboardActionListener {
         val appearance = appearance()
         // Background priority: 1) Custom Background, 2) Store Theme, 3) default files.
         val customBg = if (preferences.customBackgroundEnabled && preferences.customBackgroundPath.isNotBlank()) {
-            val f = java.io.File(preferences.customBackgroundPath)
-            if (f.isFile) android.graphics.BitmapFactory.decodeFile(f.absolutePath) else null
+            org.iosclone.keyboard.theme.KeyboardBackgrounds.bitmapAt(preferences.customBackgroundPath)
         } else null
         val storeTheme = if (preferences.activeStoreThemeId.isNotBlank())
             BMKThemeRepository.bmkFindInstalled(this, preferences.activeStoreThemeId) else null
@@ -1248,8 +1269,12 @@ class IOSInputMethodService : InputMethodService(), KeyboardActionListener {
         keyboardView?.appearance = appearance()
         suggestionStripView?.applyTheme(currentTheme)
         suggestionStripView?.showOrb = preferences.writingToolsEnabled
-        suggestionStripView?.showClipboardButton = preferences.showClipboardButton
-        suggestionStripView?.showToolsButton = preferences.toolsButtonInBar
+        // With the tools icon in the bar it takes the clipboard's place, and the clipboard
+        // itself moves into the panel (its first icon), so nothing is lost.
+        val toolsInBar = preferences.toolsButtonInBar
+        suggestionStripView?.showClipboardButton = preferences.showClipboardButton && !toolsInBar
+        suggestionStripView?.showToolsButton = toolsInBar
+        toolsPanelView?.applyTheme(currentTheme)
         emojiPickerView?.applyTheme(currentTheme)
         emojiPickerView?.showMic = preferences.dictationEnabled && preferences.showMicKey
         clipboardDrawerView?.historyEnabled = preferences.clipboardHistoryEnabled
@@ -1506,7 +1531,8 @@ class IOSInputMethodService : InputMethodService(), KeyboardActionListener {
         panel.setPadding(0, 0, 0, inset)
         for (other in listOf(emojiPickerView, clipboardDrawerView, writingToolsView)) if (other !== panel) other?.visibility = View.GONE
         keyboardView?.visibility = View.GONE
-        suggestionStripView?.visibility = View.GONE
+        closeToolsPanel()
+        stripHost?.visibility = View.GONE
         translatePanel?.visibility = View.GONE
         panel.visibility = View.VISIBLE
     }
@@ -1519,7 +1545,8 @@ class IOSInputMethodService : InputMethodService(), KeyboardActionListener {
         emojiPickerView?.visibility = View.GONE
         clipboardDrawerView?.visibility = View.GONE
         writingToolsView?.visibility = View.GONE
-        suggestionStripView?.visibility = if (translateActive) View.GONE else View.VISIBLE
+        closeToolsPanel()
+        stripHost?.visibility = if (translateActive) View.GONE else View.VISIBLE
         translatePanel?.visibility = if (translateActive) View.VISIBLE else View.GONE
     }
 
@@ -1563,6 +1590,9 @@ class IOSInputMethodService : InputMethodService(), KeyboardActionListener {
     // ---------------------------------------------------------------- KeyboardActionListener
 
     override fun onKey(key: KeyDefinition) {
+        // Typing means the tools are done: the panel closes and the suggestions come back.
+        // (The ⋮ key itself toggles the panel, so it is left alone here.)
+        if (toolsPanelOpen && !(key.keyType == KeyType.DICTATION && keyboardView?.layout?.micIsTools == true)) closeToolsPanel()
         if (translateActive) {
             when (key.keyType) {
                 KeyType.SPACE -> { translatePanel?.append(" "); retranslate() }
@@ -2761,32 +2791,82 @@ class IOSInputMethodService : InputMethodService(), KeyboardActionListener {
     /** Tools Key: only without the bar under the keys (and not in short landscape, which has no room). */
     private fun toolsKeyOn(shortLand: Boolean) = preferences.toolsKey && !preferences.keysBelowKeyboard && !shortLand
 
-    /** The ⋮ key's glass bar: every tool that would otherwise sit in or under the keys. */
+    /** The ⋮ key's tools: they open in the prediction bar's own row, not in a floating capsule. */
     fun showToolsBar(@Suppress("UNUSED_PARAMETER") key: KeyDefinition?) {
-        val kv = keyboardView ?: return
+        toggleToolsPanel()
+    }
+
+    /** Opens the tools panel over the prediction bar, or closes it when it is already open. */
+    fun toggleToolsPanel() {
+        if (toolsPanelOpen) closeToolsPanel() else openToolsPanel()
+    }
+
+    private fun openToolsPanel() {
+        if (toolsPanelOpen) return
+        val host = stripHost ?: return
+        if (translateActive || emojiSearchActive || wtDescribeActive) return
+        if (host.visibility != View.VISIBLE) return
         openMenu?.dismiss()
-        org.iosclone.keyboard.view.ToolsBar.dismissAll()
-        val bar = org.iosclone.keyboard.view.ToolsBar(this, currentTheme)
-        for (id in preferences.toolbarTools) addTool(bar, id)
-        // Inside the keyboard (over the prediction bar), never over the app's text field.
-        bar.show(rootLayout?.takeIf { it.width > 0 } ?: kv)
+        val panel = ensureToolsPanel()
+        buildToolsPanel(panel)
+        toolsPanelOpen = true
+        panel.visibility = View.VISIBLE
+        panel.animateIn()
+        suggestionStripView?.animate()?.alpha(0f)?.setDuration(Motion.durationMs(180))?.start()
+    }
+
+    /** Closes the panel and brings the suggestions back. Safe to call when it is closed. */
+    fun closeToolsPanel() {
+        if (!toolsPanelOpen) return
+        toolsPanelOpen = false
+        toolsPanelView?.animateOut()
+        suggestionStripView?.animate()?.alpha(1f)?.setDuration(Motion.durationMs(180))?.start()
+        mainHandler.postDelayed({
+            if (!toolsPanelOpen) toolsPanelView?.visibility = View.GONE
+        }, Motion.durationMs(220) + 20)
+    }
+
+    private fun ensureToolsPanel(): ToolsPanelView {
+        // The input view can be rebuilt (app language change): the panel follows the new row.
+        toolsPanelView?.let { if (it.parent === stripHost) return it }
+        val panel = ToolsPanelView(this, currentTheme).apply {
+            visibility = View.GONE
+            layoutParams = FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT)
+            stayOpen = { preferences.toolsPanelStayOpen }
+            onCloseRequested = { closeToolsPanel() }
+        }
+        stripHost?.addView(panel)
+        toolsPanelView = panel
+        return panel
+    }
+
+    /** The panel's icons: the clipboard and the stickers first, then the tools he picked. */
+    private fun buildToolsPanel(panel: ToolsPanelView) {
+        panel.clear()
+        val ids = LinkedHashSet<String>()
+        ids.add("clipboard")
+        ids.add("sticker")
+        ids.addAll(preferences.toolbarTools)
+        for (id in ids) addTool(panel, id)
+        panel.refreshStates()
     }
 
     /** One tool of Settings › Toolbar (ToolCatalog id); tools that can't be used here are left out. */
-    private fun addTool(bar: org.iosclone.keyboard.view.ToolsBar, id: String) {
+    private fun addTool(sink: org.iosclone.keyboard.view.ToolSink, id: String) {
         val item = org.iosclone.keyboard.view.ToolCatalog.byId(id) ?: return
         when (id) {
-            "globe" -> if (preferences.enabledLanguages.size > 1) bar.tool(item.icon, tr("Next Keyboard")) { onLanguageSwitch() }
-            "emoji" -> bar.tool(item.icon, tr("Emoji")) { showEmojiPicker() }
-            "dictation" -> if (preferences.dictationEnabled) bar.tool(item.icon, tr("Dictation")) { toggleDictation() }
-            "translate" -> if (preferences.translationEnabled) bar.tool(item.icon, tr("Translate")) { if (translateActive) endTranslate() else startTranslate() }
-            "clipboard" -> if (preferences.clipboardHistoryEnabled) bar.tool(item.icon, tr("Clipboard")) { showClipboardDrawer() }
-            "float" -> if (!isWideScreen()) bar.tool(item.icon, tr(if (preferences.floatingKeyboard) "Dock Keyboard" else "Floating Keyboard")) { toggleFloating() }
-            "settings" -> bar.tool(item.icon, tr("Keyboard Settings…")) { openSettings() }
-            "autocorrect" -> bar.tool(item.icon, tr(item.label), keepOpen = true, active = { preferences.autocorrectEnabled }) {
+            "globe" -> if (preferences.enabledLanguages.size > 1) sink.addTool(item.icon, tr("Next Keyboard")) { onLanguageSwitch() }
+            "emoji" -> sink.addTool(item.icon, tr("Emoji")) { showEmojiPicker() }
+            "sticker" -> sink.addTool(item.icon, tr("Stickers")) { onStickerPickerRequested() }
+            "dictation" -> if (preferences.dictationEnabled) sink.addTool(item.icon, tr("Dictation")) { toggleDictation() }
+            "translate" -> if (preferences.translationEnabled) sink.addTool(item.icon, tr("Translate")) { if (translateActive) endTranslate() else startTranslate() }
+            "clipboard" -> if (preferences.clipboardHistoryEnabled) sink.addTool(item.icon, tr("Clipboard")) { showClipboardDrawer() }
+            "float" -> if (!isWideScreen()) sink.addTool(item.icon, tr(if (preferences.floatingKeyboard) "Dock Keyboard" else "Floating Keyboard")) { toggleFloating() }
+            "settings" -> sink.addTool(item.icon, tr("Keyboard Settings…")) { openSettings() }
+            "autocorrect" -> sink.addTool(item.icon, tr(item.label), keepOpen = true, active = { preferences.autocorrectEnabled }) {
                 preferences.autocorrectEnabled = !preferences.autocorrectEnabled
             }
-            "incognito" -> bar.tool(item.icon, tr(item.label), keepOpen = true, active = { isIncognito() }) {
+            "incognito" -> sink.addTool(item.icon, tr(item.label), keepOpen = true, active = { isIncognito() }) {
                 if (isIncognito()) {
                     if (preferences.incognitoMode) preferences.incognitoMode = false
                     // Still on because this field asked for it: off for this field only.
@@ -2794,7 +2874,7 @@ class IOSInputMethodService : InputMethodService(), KeyboardActionListener {
                 } else { fieldIncognitoOff = false; preferences.incognitoMode = true }
                 applyIncognito()
             }
-            else -> bar.tool(item.icon, tr(item.label), keepOpen = true) { runEditTool(id) }
+            else -> sink.addTool(item.icon, tr(item.label)) { runEditTool(id) }
         }
     }
 
@@ -2877,7 +2957,7 @@ class IOSInputMethodService : InputMethodService(), KeyboardActionListener {
                     p.setSource(t.take(TRANSLATE_MAX_CHARS)); retranslate(immediate = true)
                 }
             }
-            val index = rootLayout?.indexOfChild(suggestionStripView)?.takeIf { it >= 0 }?.plus(1) ?: 0
+            val index = rootLayout?.indexOfChild(stripHost)?.takeIf { it >= 0 }?.plus(1) ?: 0
             rootLayout?.addView(p, index, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT))
             translatePanel = p
         }
@@ -2891,7 +2971,8 @@ class IOSInputMethodService : InputMethodService(), KeyboardActionListener {
             preferences.translationSourceLang, preferences.translationTargetChoice, global,
             org.iosclone.keyboard.i18n.I18n.current, currentLanguage.localeCode)
         setTranslateLanguages(from, to)
-        suggestionStripView?.visibility = View.GONE
+        closeToolsPanel()
+        stripHost?.visibility = View.GONE
         panel.visibility = View.VISIBLE
         updateKeyboardLayout()
     }
@@ -2900,7 +2981,7 @@ class IOSInputMethodService : InputMethodService(), KeyboardActionListener {
         translateActive = false
         translateJob?.cancel()
         translatePanel?.visibility = View.GONE
-        suggestionStripView?.visibility = View.VISIBLE
+        stripHost?.visibility = View.VISIBLE
         updateKeyboardLayout()
         updateNextWordPredictions()
     }
@@ -3123,6 +3204,7 @@ class IOSInputMethodService : InputMethodService(), KeyboardActionListener {
         super.onFinishInputView(finishingInput)
         org.iosclone.keyboard.view.IOSContextMenu.dismissAll()
         org.iosclone.keyboard.view.ToolsBar.dismissAll()
+        closeToolsPanel()
         // Battery: never keep the mic / dictation restart loop alive once hidden.
         if (voiceDictationEngine.isDictationActive) voiceDictationEngine.stopListening()
         if (!dictationAfterPermission) setDictationUi(false)
@@ -3143,6 +3225,7 @@ class IOSInputMethodService : InputMethodService(), KeyboardActionListener {
         super.onWindowHidden()
         org.iosclone.keyboard.view.IOSContextMenu.dismissAll()
         org.iosclone.keyboard.view.ToolsBar.dismissAll()
+        closeToolsPanel()
         blurBackdrop.hide()
     }
 

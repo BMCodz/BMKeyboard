@@ -12,6 +12,7 @@ object ToolCatalog {
     val ALL: List<Item> = listOf(
         item("Next Keyboard", "globe", "ic_globe"),
         item("Emoji", "emoji", "ic_emoji"),
+        item("Stickers", "sticker", "ic_toolbar_sticker"),
         item("Dictation", "dictation", "ic_dictation"),
         item("Translate", "translate", "ic_translate"),
         item("Clipboard", "clipboard", "ic_clipboard"),

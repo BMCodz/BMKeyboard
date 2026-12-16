@@ -9,7 +9,6 @@
 
 package org.iosclone.keyboard.store
 
-import android.app.Activity
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -74,18 +73,17 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.core.view.WindowCompat
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.iosclone.keyboard.service.IOSInputMethodService
 import org.iosclone.keyboard.settings.KeyboardPreferences
 import org.iosclone.keyboard.stickers.StickerPackStore
+import org.iosclone.keyboard.settings.ui.BMKStatusBar
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.material.icons.filled.Refresh
 
@@ -125,24 +123,11 @@ fun BMKStoreScreen(
     initialTab: Int = 0,
 ) {
     val context = LocalContext.current
-    val view = LocalView.current
     val scope = rememberCoroutineScope()
     val dark = isSystemInDarkTheme()
 
-    // Make Status Bar transparent
-    DisposableEffect(view) {
-        val window = (view.context as? Activity)?.window
-        val originalStatusBarColor = window?.statusBarColor
-        if (window != null) {
-            window.statusBarColor = android.graphics.Color.TRANSPARENT
-            WindowCompat.getInsetsController(window, view).isAppearanceLightStatusBars = !dark
-        }
-        onDispose {
-            if (window != null && originalStatusBarColor != null) {
-                window.statusBarColor = originalStatusBarColor
-            }
-        }
-    }
+    // Same bar as the rest of Settings: transparent, taking this page's colour.
+    BMKStatusBar(dark)
 
     val tabs = remember {
         listOf(
@@ -629,33 +614,59 @@ private fun BMKCompactTopBar(
     refreshing: Boolean,
     onSearch: () -> Unit,
 ) {
-    val bg = if (dark) Color(0xFF000000).copy(alpha = 0.95f) else Color.White.copy(alpha = 0.95f)
+    // The same bar as the Settings pages: the page's own colour, 44 dp, a centred 17 sp semibold
+    // title, 44 dp hit targets and a hairline underneath. The old one was a left-aligned row on a
+    // 95% white box, which is the plain strip Basem saw.
     val textPrimary = if (dark) Color.White else Color.Black
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .background(bg)
-            .padding(horizontal = 12.dp, vertical = 8.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        IconButton(onClick = onClose) {
-            Icon(Icons.Filled.ArrowBack, contentDescription = "Back", tint = textPrimary)
+    val iconTint = if (dark) Color(0xFF8E8E93) else Color(0xFF6C6C70)
+    Column(Modifier.fillMaxWidth().background(if (dark) Color.Black else Color(0xFFF2F2F7))) {
+        Box(Modifier.fillMaxWidth().height(44.dp)) {
+            Text(
+                "Store",
+                fontSize = 17.sp,
+                fontWeight = FontWeight.SemiBold,
+                color = textPrimary,
+                maxLines = 1,
+                modifier = Modifier.align(Alignment.Center).padding(horizontal = 96.dp)
+            )
+            Box(
+                Modifier
+                    .align(Alignment.CenterStart)
+                    .padding(start = 4.dp)
+                    .size(44.dp)
+                    .clip(CircleShape)
+                    .clickable(onClick = onClose),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(Icons.Filled.ArrowBack, contentDescription = "Back", tint = textPrimary, modifier = Modifier.size(22.dp))
+            }
+            Row(Modifier.align(Alignment.CenterEnd).padding(end = 4.dp)) {
+                Box(
+                    Modifier.size(44.dp).clip(CircleShape).clickable(onClick = onSearch),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(Icons.Filled.Search, contentDescription = "Search", tint = iconTint, modifier = Modifier.size(18.dp))
+                }
+                Box(
+                    Modifier.size(44.dp).clip(CircleShape).clickable(enabled = !refreshing, onClick = onRefresh),
+                    contentAlignment = Alignment.Center
+                ) {
+                    if (refreshing) {
+                        CircularProgressIndicator(
+                            modifier = Modifier.size(18.dp), strokeWidth = 2.dp, color = iconTint
+                        )
+                    } else {
+                        Icon(Icons.Filled.Refresh, contentDescription = "Refresh", tint = iconTint, modifier = Modifier.size(18.dp))
+                    }
+                }
+            }
         }
-        Text(
-            "Store",
-            fontSize = 17.sp,
-            fontWeight = FontWeight.SemiBold,
-            color = textPrimary,
-            modifier = Modifier.weight(1f)
+        Box(
+            Modifier
+                .fillMaxWidth()
+                .height(0.5.dp)
+                .background(if (dark) Color(0xFF38383A) else Color(0xFFD3D3D8))
         )
-        IconButton(onClick = onSearch) {
-            Icon(Icons.Filled.Search, contentDescription = "Search", tint = textPrimary)
-        }
-        IconButton(onClick = onRefresh, enabled = !refreshing) {
-            if (refreshing) CircularProgressIndicator(
-                modifier = Modifier.size(18.dp), strokeWidth = 2.dp, color = textPrimary
-            ) else Icon(Icons.Filled.Refresh, contentDescription = "Refresh", tint = textPrimary)
-        }
     }
 }
 

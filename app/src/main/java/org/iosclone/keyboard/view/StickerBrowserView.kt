@@ -63,6 +63,7 @@ class StickerBrowserView @JvmOverloads constructor(
     private val cellAdapter: CellAdapter
     private val chipsScroll: HorizontalScrollView
     private val chipsRow: LinearLayout
+    private val chipViews = mutableListOf<Pair<String?, LinearLayout>>()
     private val iconBar: LinearLayout
     private val backView: TextView
     private val emptyHolder: LinearLayout
@@ -71,6 +72,8 @@ class StickerBrowserView @JvmOverloads constructor(
 
     private var packs: List<StickerPack> = emptyList()
     private var selectedId: String? = null
+    /** The pack the indicator is on: the one the leftmost visible sticker belongs to. */
+    private var indicatorPackId: String? = null
     private var theme: ThemeColors = ThemeColors.Light
     private var currentItems: List<CellItem> = emptyList()
     private var favoritesSet: Set<String> = emptySet()
@@ -80,7 +83,7 @@ class StickerBrowserView @JvmOverloads constructor(
     private val sourceWhatsapp: String = StickerPack.whatsappSource()
     private val sourceWhatsappBusiness: String = StickerPack.whatsappBusinessSource()
 
-    private class CellItem(val pack: StickerPack, val sticker: CustomSticker) {
+    private class CellItem(val pack: StickerPack, val sticker: CustomSticker, val packStart: Boolean = false) {
         val key: String get() = "${pack.id}|${sticker.id}"
     }
 
@@ -159,6 +162,9 @@ class StickerBrowserView @JvmOverloads constructor(
 
         override fun onBindViewHolder(holder: CellHolder, position: Int) {
             val item = items[position]
+            // A wider gap where a new pack starts, so the packs read as separate sets.
+            val lead = if (item.packStart) (8 * d).toInt() else (2 * d).toInt()
+            holder.frame.setPadding(lead, (2 * d).toInt(), (2 * d).toInt(), (2 * d).toInt())
             val file = store.fileFor(item.pack.id, item.sticker)
             if (file == null) {
                 holder.thumb.setImageResource(android.R.drawable.ic_menu_add)
@@ -219,6 +225,19 @@ class StickerBrowserView @JvmOverloads constructor(
             layoutParams = LayoutParams(LayoutParams.MATCH_PARENT, 0, 1f)
             adapter = this@StickerBrowserView.cellAdapter
         }
+        // Packs run into each other in one horizontal scroll: crossing into the next one gets a
+        // light tick, and the pack indicator moves with you.
+        contentRecycler.addOnScrollListener(object : RecyclerView.OnScrollListener() {
+            override fun onScrolled(rv: RecyclerView, dx: Int, dy: Int) {
+                if (dx == 0) return
+                val first = (rv.layoutManager as? GridLayoutManager)?.findFirstVisibleItemPosition() ?: return
+                val item = cellAdapter.items.getOrNull(first) ?: return
+                if (item.pack.id == indicatorPackId) return
+                indicatorPackId = item.pack.id
+                rv.performHapticFeedback(android.view.HapticFeedbackConstants.CLOCK_TICK)
+                highlightChip(item.pack.id)
+            }
+        })
         addView(contentRecycler)
 
         // Empty holder
@@ -252,8 +271,6 @@ class StickerBrowserView @JvmOverloads constructor(
             chipsRow,
             ViewGroup.LayoutParams(LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
         )
-        addView(chipsScroll)
-
         // 3. Bottom icon bar (48dp)
         iconBar = LinearLayout(context).apply {
             orientation = HORIZONTAL
@@ -277,6 +294,9 @@ class StickerBrowserView @JvmOverloads constructor(
         addTab(StickerTab.CREATE, android.R.drawable.ic_menu_add, tr("Create"))
         addTab(StickerTab.STORE, android.R.drawable.ic_menu_agenda, tr("Store"))
         addView(iconBar)
+        // The pack bar is the bottom row, under the tabs: pack names only, with the one you are
+        // inside lit and moving as the scroll goes.
+        addView(chipsScroll)
 
         refresh()
     }
@@ -374,7 +394,7 @@ class StickerBrowserView @JvmOverloads constructor(
     private fun whatsappItems(source: String): List<CellItem> {
         val packs = store.packs().filter { it.source == source }
         val filtered = if (whatsappPackFilter == null) packs else packs.filter { it.id == whatsappPackFilter }
-        return filtered.flatMap { p -> p.stickers.map { CellItem(p, it) } }
+        return filtered.flatMap { p -> p.stickers.mapIndexed { i, s -> CellItem(p, s, i == 0) } }
     }
 
     /** Every sticker of every pack, whatever brought it in: WhatsApp, the Store, or one the user built. */
@@ -383,7 +403,7 @@ class StickerBrowserView @JvmOverloads constructor(
             p.source.startsWith("store:") || p.source != sourceWhatsapp && p.source != sourceWhatsappBusiness
         }
         val filtered = if (whatsappPackFilter == null) packs else packs.filter { it.id == whatsappPackFilter }
-        return filtered.flatMap { p -> p.stickers.map { CellItem(p, it) } }
+        return filtered.flatMap { p -> p.stickers.mapIndexed { i, s -> CellItem(p, s, i == 0) } }
     }
 
     private fun currentTabItems(): List<CellItem> {
@@ -442,19 +462,21 @@ class StickerBrowserView @JvmOverloads constructor(
         emptyHolder.visibility = View.GONE
         val showChips = currentTab == StickerTab.PACKS || currentTab == StickerTab.WHATSAPP || currentTab == StickerTab.WHATSAPP_BUSINESS
         chipsScroll.visibility = if (showChips) View.VISIBLE else View.GONE
+        indicatorPackId = currentItems.firstOrNull()?.pack?.id
         rebuildChips()
         updateTabHighlight()
     }
 
     private fun rebuildChips() {
         chipsRow.removeAllViews()
+        chipViews.clear()
         val source = when (currentTab) {
             StickerTab.PACKS -> null
             StickerTab.WHATSAPP -> sourceWhatsapp
             StickerTab.WHATSAPP_BUSINESS -> sourceWhatsappBusiness
             else -> return
         }
-        addChip(tr("All")) { whatsappPackFilter = null; updateContent() }
+        addChip(tr("All"), null) { jumpToPack(null) }
         val appPacks = when (source) {
             null -> store.packs().filter { p ->
                 p.source.startsWith("store:") || p.source != sourceWhatsapp && p.source != sourceWhatsappBusiness
@@ -462,11 +484,38 @@ class StickerBrowserView @JvmOverloads constructor(
             else -> store.packs().filter { it.source == source }
         }
         for (p in appPacks) {
-            addChip(p.name) { whatsappPackFilter = p.id; updateContent() }
+            addChip(p.name, p.id) { jumpToPack(p.id) }
         }
+        highlightChip(indicatorPackId)
     }
 
-    private fun addChip(label: String, onClick: () -> Unit) {
+    /** Takes the content to the first sticker of [packId] (null = the very beginning). */
+    private fun jumpToPack(packId: String?) {
+        val pos = if (packId == null) 0 else cellAdapter.items.indexOfFirst { it.pack.id == packId }
+        if (pos < 0) return
+        (contentRecycler.layoutManager as? GridLayoutManager)?.scrollToPositionWithOffset(pos, 0)
+        indicatorPackId = packId
+        highlightChip(packId)
+    }
+
+    /** Lights the pack you are inside and keeps its chip in view as the packs go by. */
+    private fun highlightChip(packId: String?) {
+        for ((id, chip) in chipViews) {
+            val on = id == packId
+            (chip.getChildAt(0) as? TextView)?.setTextColor(if (on) theme.textPrimary else theme.textSecondary)
+            chip.background = if (on) GradientDrawable().apply {
+                shape = GradientDrawable.RECTANGLE
+                cornerRadius = 13f * d
+                setColor(theme.selectionFill)
+            } else null
+        }
+        val lit = chipViews.firstOrNull { it.first == packId }?.second ?: return
+        if (chipsScroll.width <= 0) return
+        val x = lit.left - (chipsScroll.width - lit.width) / 2
+        chipsScroll.smoothScrollTo(x.coerceAtLeast(0), 0)
+    }
+
+    private fun addChip(label: String, packId: String?, onClick: () -> Unit) {
         val chip = LinearLayout(context).apply {
             orientation = HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
@@ -483,6 +532,7 @@ class StickerBrowserView @JvmOverloads constructor(
             setTextColor(theme.textSecondary)
         })
         chipsRow.addView(chip)
+        chipViews += packId to chip
     }
 
     // ---- public API ----
@@ -519,10 +569,7 @@ class StickerBrowserView @JvmOverloads constructor(
     fun applyTheme(newTheme: ThemeColors) {
         theme = newTheme
         updateTabHighlight()
-        for (i in 0 until chipsRow.childCount) {
-            val c = chipsRow.getChildAt(i)
-            if (c is TextView) c.setTextColor(theme.textSecondary)
-        }
+        highlightChip(indicatorPackId)
         emptyTextView.setTextColor(theme.textSecondary)
         cellAdapter.notifyDataSetChanged()
     }

@@ -425,6 +425,7 @@ fun PrivacySection(prefs: KeyboardPreferences) {
 fun ToolbarSection(prefs: KeyboardPreferences, dialogs: SettingsDialogs) {
     var tools by remember { mutableStateOf(prefs.toolbarTools) }
     var inBar by remember { mutableStateOf(prefs.toolsButtonInBar) }
+    var keepOpen by remember { mutableStateOf(prefs.toolsPanelStayOpen) }
     IOSSectionHeader(title = "Toolbar")
     IOSGroupedCard {
         IOSSettingsActionRow(
@@ -434,10 +435,17 @@ fun ToolbarSection(prefs: KeyboardPreferences, dialogs: SettingsDialogs) {
             onClick = { dialogs.overlay { ToolbarToolsSheet(tools, onDone = { picked -> tools = picked; prefs.toolbarTools = picked; dialogs.close() }) } }
         )
         IOSSettingsToggleRow(
-            title = "⋮ in the Prediction Bar",
-            subtitle = "A ⋮ button next to the clipboard opens the toolbar, with or without the Tools key",
+            title = "Tools Icon in the Prediction Bar",
+            subtitle = "The tools icon takes the clipboard's place in the prediction bar and opens the tools there; the clipboard moves inside the panel",
             checked = inBar,
             onCheckedChange = { inBar = it; prefs.toolsButtonInBar = it },
+            showDivider = true
+        )
+        IOSSettingsToggleRow(
+            title = "Keep the Tools Panel Open",
+            subtitle = "Off: the panel closes after you pick a tool and the suggestions come back",
+            checked = keepOpen,
+            onCheckedChange = { keepOpen = it; prefs.toolsPanelStayOpen = it },
             showDivider = false
         )
     }

@@ -28,6 +28,21 @@ object KeyboardBackgrounds {
         return bmp
     }
 
+    private var anyCache: Triple<String, Long, Bitmap>? = null
+
+    /**
+     * Any picture by path (a custom background), decoded once per file version and shared with
+     * the keyboard: when the keyboard has already decoded this file, Settings reuses the bitmap
+     * instead of decoding a 12-50 MP photo on the frame it is drawing.
+     */
+    fun bitmapAt(path: String): Bitmap? {
+        val f = File(path).takeIf { it.isFile } ?: return null
+        anyCache?.let { (cached, stamp, bmp) -> if (cached == f.path && stamp == f.lastModified()) return bmp }
+        val bmp = try { BitmapFactory.decodeFile(f.path) } catch (_: Throwable) { null } ?: return null
+        anyCache = Triple(f.path, f.lastModified(), bmp)
+        return bmp
+    }
+
     /** Saves the picture at [uri] (scaled to at most 1600 px). False when it isn't a picture. */
     fun save(context: Context, uri: Uri, landscape: Boolean): Boolean = try {
         val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }

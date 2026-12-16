@@ -68,12 +68,12 @@ object SettingsRegistry {
         SettingSpec("keyLabelScale", "Key Label Size", "How large the letters on the keys are drawn. A downloaded font starts a little smaller, since it reads larger at the same size", SettingCategory.APPEARANCE, SettingType.Slider(70f, 130f, 100f, 1f, "%")),
         SettingSpec("customBackgroundEnabled", "Custom Background", "Use your own photo behind the keys", SettingCategory.APPEARANCE, SettingType.Toggle),
         // KEYBOARD
-        SettingSpec("keyboardHeightFactor", "Keyboard Height", null, SettingCategory.KEYBOARD, SettingType.Slider(1f, 140f, 100f)),
+        SettingSpec("keyboardHeightFactor", "Keyboard Height", "How tall the keyboard is. The letters on the keys are sized separately, in Appearance › Key Label Size", SettingCategory.KEYBOARD, SettingType.Slider(70f, 140f, 100f, 1f, "%")),
         SettingSpec("bottomSpacingDp", "Bottom Offset", null, SettingCategory.KEYBOARD, SettingType.Slider(0f, 48f, 0f)),
         SettingSpec("spaceBelowPercent", "Space Below the Keys", null, SettingCategory.KEYBOARD, SettingType.Slider(0f, 100f, 100f)),
         SettingSpec("keyboardWidthPercent", "Keyboard Width", null, SettingCategory.KEYBOARD, SettingType.Slider(50f, 100f, 100f)),
         SettingSpec("keyboardHorizontalBias", "Horizontal Position", null, SettingCategory.KEYBOARD, SettingType.Slider(-100f, 100f, 0f)),
-        SettingSpec("landscapeHeightFactor", "Landscape Height", null, SettingCategory.KEYBOARD, SettingType.Slider(45f, 140f, 0f)),
+        SettingSpec("landscapeHeightFactor", "Landscape Height", "A separate height while the phone is sideways. Left at its first stop it follows Keyboard Height", SettingCategory.KEYBOARD, SettingType.Slider(45f, 140f, 45f, 1f, "%")),
         SettingSpec("sidePaddingDp", "Side Padding", null, SettingCategory.KEYBOARD, SettingType.Slider(0f, 60f, 0f)),
         SettingSpec("landscapeSidePaddingDp", "Landscape Side Padding", null, SettingCategory.KEYBOARD, SettingType.Slider(-10f, 160f, -1f)),
         SettingSpec("floatingKeyboard", "Floating Keyboard", "A smaller keyboard you can drag anywhere by its handle, like on iPad. Also in the keyboard menu (hold 🌐 or 😀). The glass is frosted instead of blurred while it floats.", SettingCategory.KEYBOARD, SettingType.Toggle),
@@ -128,7 +128,8 @@ object SettingsRegistry {
         SettingSpec("showClipboardButton", "Clipboard Button", "Opens your history from the prediction bar", SettingCategory.CLIPBOARD, SettingType.Toggle),
         // TOOLS
         SettingSpec("toolbarTools", "Toolbar Tools", "Pick and order the ⋮ bar's tools: cut, copy, paste, select, arrows, word and page jumps, undo, autocorrect and more", SettingCategory.TOOLS, SettingType.Action),
-        SettingSpec("toolsButtonInBar", "⋮ in the Prediction Bar", "A ⋮ button next to the clipboard opens the toolbar, with or without the Tools key", SettingCategory.TOOLS, SettingType.Toggle),
+        SettingSpec("toolsButtonInBar", "Tools Icon in the Prediction Bar", "The tools icon takes the clipboard's place in the prediction bar and opens the tools panel in that row; the clipboard moves inside the panel", SettingCategory.TOOLS, SettingType.Toggle),
+        SettingSpec("toolsPanelStayOpen", "Keep the Tools Panel Open", "After you pick a tool the panel stays open until you close it. Off: it closes and the suggestions come back", SettingCategory.TOOLS, SettingType.Toggle),
         // TRANSLATE
         SettingSpec("translationEnabled", "Translate in Keyboard", "Hold 🌐 or 😀 and choose Translate. Runs on your phone: each language downloads once (about 30 MB), then works offline", SettingCategory.TRANSLATE, SettingType.Toggle),
         SettingSpec("translationTargetLang", "Translate To", null, SettingCategory.TRANSLATE, SettingType.Action),
@@ -214,6 +215,7 @@ fun readBool(prefs: KeyboardPreferences, key: String): Boolean = when (key) {
     "incognitoMode" -> prefs.incognitoMode
     "autoIncognito" -> prefs.autoIncognito
     "toolsButtonInBar" -> prefs.toolsButtonInBar
+    "toolsPanelStayOpen" -> prefs.toolsPanelStayOpen
     "customBackgroundEnabled" -> prefs.customBackgroundEnabled
     else -> false
 }
@@ -263,6 +265,7 @@ fun writeBool(prefs: KeyboardPreferences, key: String, value: Boolean) {
         "incognitoMode" -> prefs.incognitoMode = value
         "autoIncognito" -> prefs.autoIncognito = value
         "toolsButtonInBar" -> prefs.toolsButtonInBar = value
+        "toolsPanelStayOpen" -> prefs.toolsPanelStayOpen = value
     }
 }
 
@@ -408,9 +411,12 @@ fun readSlider(prefs: KeyboardPreferences, key: String): Float? = when (key) {
     "hapticCustomMs" -> prefs.hapticCustomMs.toFloat()
     "backgroundDim" -> prefs.backgroundDim.toFloat()
     "keyLabelScale" -> prefs.keyLabelScale.toFloat()
-    "keyboardHeightFactor" -> prefs.keyboardHeightFactor
+    // The two height factors are stored as multipliers (1.0 = stock) while their sliders work
+    // in percent, which is what the row shows and what a drag produces.
+    "keyboardHeightFactor" -> prefs.keyboardHeightFactor * 100f
     "floatingX" -> prefs.floatingX
-    "landscapeHeightFactor" -> prefs.landscapeHeightFactor
+    // 0 means "follow Keyboard Height"; the slider shows that as its first stop.
+    "landscapeHeightFactor" -> if (prefs.landscapeHeightFactor <= 0f) 45f else prefs.landscapeHeightFactor * 100f
     else -> null
 }
 
@@ -431,9 +437,11 @@ fun writeSlider(prefs: KeyboardPreferences, key: String, value: Float) {
             prefs.keyLabelScale = value.toInt()
             prefs.keyLabelScaleSet = true
         }
-        "keyboardHeightFactor" -> prefs.keyboardHeightFactor = value
+        // Percent in, multiplier out. The preference clamps, so a stray 140 cannot stick.
+        "keyboardHeightFactor" -> prefs.keyboardHeightFactor = value / 100f
         "floatingX" -> prefs.floatingX = value
-        "landscapeHeightFactor" -> prefs.landscapeHeightFactor = value
+        // Below the halfway mark the landscape slider means "same as portrait", stored as 0.
+        "landscapeHeightFactor" -> prefs.landscapeHeightFactor = if (value < 50f) 0f else value / 100f
     }
 }
 

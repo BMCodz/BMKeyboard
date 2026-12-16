@@ -35,8 +35,11 @@ object BMKThemeRepository {
     const val OFFICIAL_REPO =
         "https://raw.githubusercontent.com/BMCodz/bm-keyboard-store/main/manifest.json"
 
-    fun bmkFetchManifest(url: String = OFFICIAL_REPO): Result<BMKManifest> = runCatching {
-        val root = JSONObject(bmkHttpGet(url))
+    fun bmkFetchManifest(
+        url: String = OFFICIAL_REPO,
+        fetchText: (String) -> String = BMKThemeRepository::bmkHttpGet,
+    ): Result<BMKManifest> = runCatching {
+        val root = JSONObject(fetchText(url))
         BMKManifest(
             name = root.optString("name", "BM Keyboard Official Store"),
             author = root.optString("author", "BMCodz"),
@@ -49,9 +52,13 @@ object BMKThemeRepository {
         )
     }
 
-    fun bmkFetchTheme(baseUrl: String, path: String): Result<BMKTheme> = runCatching {
+    fun bmkFetchTheme(
+        baseUrl: String,
+        path: String,
+        fetchText: (String) -> String = BMKThemeRepository::bmkHttpGet,
+    ): Result<BMKTheme> = runCatching {
         val full = if (path.startsWith("http")) path else baseUrl.trimEnd('/') + "/" + path.trimStart('/')
-        val o = JSONObject(bmkHttpGet(full))
+        val o = JSONObject(fetchText(full))
         val colorsObj = o.optJSONObject("colors") ?: JSONObject()
         val imagesObj = o.optJSONObject("images")
 

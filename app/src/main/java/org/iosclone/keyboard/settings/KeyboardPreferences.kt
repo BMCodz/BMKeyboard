@@ -335,6 +335,21 @@ class KeyboardPreferences(context: Context) {
         get() = prefs.getString("key_font", "system") ?: "system"
         set(value) = prefs.edit().putString("key_font", value).apply()
 
+    /**
+     * How large the letters on the keys are drawn, in percent (70-130). 100 is the
+     * size the keyboard has always used. A store font's first Use may set a smaller
+     * value, because a downloaded font often reads larger than the default at the
+     * same size; once the user moves the slider themselves it is never touched again.
+     */
+    var keyLabelScale: Int
+        get() = prefs.getInt("key_label_scale", 100).coerceIn(70, 130)
+        set(value) = prefs.edit().putInt("key_label_scale", value.coerceIn(70, 130)).apply()
+
+    /** True once the user set [keyLabelScale] by hand (Settings › Appearance › Key Label Size). */
+    var keyLabelScaleSet: Boolean
+        get() = prefs.getBoolean("key_label_scale_set", false)
+        set(value) = prefs.edit().putBoolean("key_label_scale_set", value).apply()
+
     /** A comma key left of the space bar (letters page). */
     var showCommaKey: Boolean
         get() = prefs.getBoolean("show_comma_key", false)

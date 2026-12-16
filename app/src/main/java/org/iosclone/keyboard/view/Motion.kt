@@ -26,6 +26,16 @@ object Motion {
         private set
     private var fontChoice = "system"
 
+    /**
+     * How large key labels are drawn, as a multiplier. Settings › Appearance ›
+     * Key Label Size; 1.0 is the size the keyboard has always used.
+     */
+    @Volatile var labelScale: Float = 1f
+
+    fun applyLabelScale(percent: Int) {
+        labelScale = percent.coerceIn(70, 130) / 100f
+    }
+
     val FONTS = linkedMapOf(
         "system" to "Default", "light" to "Light", "medium" to "Medium", "bold" to "Bold",
         "condensed" to "Condensed", "serif" to "Serif", "mono" to "Monospace", "rounded" to "Casual"

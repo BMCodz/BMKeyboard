@@ -47,9 +47,15 @@ class AudioHapticFeedback(private val context: Context) {
     var customPulseMs: Int = 14
 
     private fun ensurePack(name: String) {
-        val res = packRes[name] ?: return
         val pool = soundPool ?: return
         if (packIds.containsKey(name)) return
+        // A pack installed from the Store wins over a built-in one with the same id.
+        val files = BMKSoundPacks.bmkSlots(context, name)
+        if (files != null) {
+            try { packIds[name] = IntArray(3) { pool.load(files[it].absolutePath, 1) } } catch (e: Exception) { Log.w(tag, "Store sound pack $name failed", e) }
+            return
+        }
+        val res = packRes[name] ?: return
         try { packIds[name] = IntArray(3) { pool.load(context, res[it], 1) } } catch (e: Exception) { Log.w(tag, "Sound pack $name failed", e) }
     }
 
@@ -132,6 +138,9 @@ class AudioHapticFeedback(private val context: Context) {
 
         val pool = soundPool
         val volume = (volumePercent.coerceIn(1, 100) / 100f)
+
+        // A pack used while the keyboard is already open may not be loaded yet.
+        if (soundPack != "ios" && !packIds.containsKey(soundPack)) ensurePack(soundPack)
 
         val idx = when (type) { SoundType.STANDARD -> 0; SoundType.DELETE -> 1; SoundType.RETURN_SPACE -> 2 }
         // The chosen pack once it has loaded, else the built-in iOS clicks.

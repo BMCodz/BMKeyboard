@@ -65,6 +65,7 @@ object SettingsRegistry {
         SettingSpec("originalKeySize", "Original Key Size", "Keys as in 1.5.6: a little narrower and taller, with more space between them", SettingCategory.APPEARANCE, SettingType.Toggle),
         SettingSpec("activeStoreThemeId", "Active Theme", null, SettingCategory.APPEARANCE, SettingType.Action),
         SettingSpec("backgroundDim", "Picture Dimming", null, SettingCategory.APPEARANCE, SettingType.Slider(0f, 80f, 25f)),
+        SettingSpec("keyLabelScale", "Key Label Size", "How large the letters on the keys are drawn. A downloaded font starts a little smaller, since it reads larger at the same size", SettingCategory.APPEARANCE, SettingType.Slider(70f, 130f, 100f, 1f, "%")),
         SettingSpec("customBackgroundEnabled", "Custom Background", "Use your own photo behind the keys", SettingCategory.APPEARANCE, SettingType.Toggle),
         // KEYBOARD
         SettingSpec("keyboardHeightFactor", "Keyboard Height", null, SettingCategory.KEYBOARD, SettingType.Slider(1f, 140f, 100f)),
@@ -406,6 +407,7 @@ fun readSlider(prefs: KeyboardPreferences, key: String): Float? = when (key) {
     "longPressDelayMs" -> prefs.longPressDelayMs.toFloat()
     "hapticCustomMs" -> prefs.hapticCustomMs.toFloat()
     "backgroundDim" -> prefs.backgroundDim.toFloat()
+    "keyLabelScale" -> prefs.keyLabelScale.toFloat()
     "keyboardHeightFactor" -> prefs.keyboardHeightFactor
     "floatingX" -> prefs.floatingX
     "landscapeHeightFactor" -> prefs.landscapeHeightFactor
@@ -424,6 +426,11 @@ fun writeSlider(prefs: KeyboardPreferences, key: String, value: Float) {
         "longPressDelayMs" -> prefs.longPressDelayMs = value.toInt()
         "hapticCustomMs" -> prefs.hapticCustomMs = value.toInt()
         "backgroundDim" -> prefs.backgroundDim = value.toInt()
+        "keyLabelScale" -> {
+            // Moved by hand: from now on no font or pack may change it on its own.
+            prefs.keyLabelScale = value.toInt()
+            prefs.keyLabelScaleSet = true
+        }
         "keyboardHeightFactor" -> prefs.keyboardHeightFactor = value
         "floatingX" -> prefs.floatingX = value
         "landscapeHeightFactor" -> prefs.landscapeHeightFactor = value

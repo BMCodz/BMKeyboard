@@ -96,11 +96,25 @@ import androidx.compose.material.icons.filled.Refresh
 
 private data class BMKStoreTab(val label: String, val id: Int)
 
+/**
+ * The key size a store font starts at (Settings › Appearance › Key Label Size).
+ * A downloaded font usually reads larger than the default at the same size, so the
+ * first one applied comes in a little smaller. A size the user set is never touched.
+ */
+private const val BMK_STORE_FONT_SCALE = 90
+
 /** One background load of both store halves, so the tabs appear together. */
 private data class StoreLoad(
     val themes: Pair<Set<String>, List<BMKTheme>>,
     val stickers: List<BMKStickerPack>,
     val installedStickers: Set<String>,
+    val fonts: List<BMKFontPack>,
+    val installedFonts: Map<String, String>,
+    val activeFont: String,
+    val sounds: List<BMKSoundPack>,
+    val installedSounds: Set<String>,
+    val activeSound: String,
+    val keySoundsOn: Boolean,
 )
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class)
@@ -157,6 +171,17 @@ fun BMKStoreScreen(
 
     val prefs = remember { KeyboardPreferences(context) }
     var appliedId by remember { mutableStateOf(prefs.activeStoreThemeId) }
+    var remoteFonts by remember { mutableStateOf<List<BMKFontPack>>(emptyList()) }
+    var installedFonts by remember { mutableStateOf<Map<String, String>>(emptyMap()) }
+    var activeFont by remember { mutableStateOf(prefs.keyFont) }
+    var remoteSounds by remember { mutableStateOf<List<BMKSoundPack>>(emptyList()) }
+    var installedSounds by remember { mutableStateOf<Set<String>>(emptySet()) }
+    var activeSound by remember { mutableStateOf(prefs.soundPack) }
+    var keySoundsOn by remember { mutableStateOf(prefs.soundEnabled) }
+    var busyAddonIds by remember { mutableStateOf<Set<String>>(emptySet()) }
+    // Bumped by the header's Refresh: 0 is the first open, anything above forces the network.
+    var refreshTick by remember { mutableStateOf(0) }
+    var refreshing by remember { mutableStateOf(false) }
 
     val gridState = rememberLazyGridState()
 
@@ -166,35 +191,63 @@ fun BMKStoreScreen(
         }.collect { collapsed -> isCollapsed = collapsed }
     }
 
-    LaunchedEffect(Unit) {
-        loading = true
+    LaunchedEffect(refreshTick) {
+        val force = refreshTick > 0
         errorMsg = null
+        if (!force) loading = true
+        if (force) refreshing = true
         try {
             val result = withContext(Dispatchers.IO) {
+                // The catalog (manifest + one JSON per entry) comes from the copy on
+                // disk while it is fresh, so leaving the Store and coming back costs
+                // no network call and works with no connection. Refresh forces the
+                // network. The packs themselves still download only on Get.
+                val pinnedText: (String) -> String = { url -> BMKStoreCache.bmkText(context, url, force = force) }
+                val legacyText: (String) -> String = { url -> BMKStoreCache.bmkRedirectText(context, url, force = force) }
                 val installed = BMKThemeRepository.bmkListInstalled(context).map { it.id }.toSet()
-                val manifest = BMKThemeRepository.bmkFetchManifest().getOrThrow()
+                val manifest = BMKThemeRepository.bmkFetchManifest(fetchText = legacyText).getOrThrow()
                 val list = mutableListOf<BMKTheme>()
                 for (path in manifest.themes) {
-                    BMKThemeRepository.bmkFetchTheme(manifest.baseUrl, path).onSuccess { list += it }
+                    BMKThemeRepository.bmkFetchTheme(manifest.baseUrl, path, legacyText).onSuccess { list += it }
                 }
                 // Sticker packs share the same manifest; one broken entry is skipped.
-                val stickers = BMKStickerRepository.fetchPacks(manifest).getOrElse { emptyList() }
+                val stickers = BMKStickerRepository.fetchPacks(manifest, legacyText).getOrElse { emptyList() }
                 val installedSources = StickerPackStore.get(context).packs().map { it.source }.toSet()
                 val installedStickers = stickers
                     .filter { BMKStickerRepository.sourceId(it) in installedSources }
                     .map { it.id }
                     .toSet()
-                StoreLoad(installed to list, stickers, installedStickers)
+                // Fonts and sounds ride the same manifest; one broken entry is skipped.
+                val fontPacks = BMKFontRepository.bmkFetchFontPacks(manifest, pinnedText).getOrElse { emptyList() }
+                val fontInstalls = BMKFontRepository.bmkInstalledFonts(context)
+                val soundPacks = BMKSoundRepository.bmkFetchSoundPacks(manifest, pinnedText).getOrElse { emptyList() }
+                val soundInstalls = BMKSoundRepository.bmkInstalledSoundIds(context)
+                val activeFontNow = prefs.keyFont
+                val activeSoundNow = prefs.soundPack
+                val soundsOnNow = prefs.soundEnabled
+                StoreLoad(
+                    installed to list, stickers, installedStickers,
+                    fontPacks, fontInstalls, activeFontNow,
+                    soundPacks, soundInstalls, activeSoundNow, soundsOnNow,
+                )
             }
             installedIds = result.themes.first
             remoteThemes = result.themes.second
             remoteStickers = result.stickers
             installedStickerIds = result.installedStickers
+            remoteFonts = result.fonts
+            installedFonts = result.installedFonts
+            activeFont = result.activeFont
+            remoteSounds = result.sounds
+            installedSounds = result.installedSounds
+            activeSound = result.activeSound
+            keySoundsOn = result.keySoundsOn
         } catch (e: Exception) {
             android.util.Log.e("BMKStore", "Failed to load store", e)
             errorMsg = e.message ?: "Could not reach the store."
         }
         loading = false
+        refreshing = false
     }
 
     val filtered = remember(searchQuery, remoteThemes) {
@@ -222,7 +275,8 @@ fun BMKStoreScreen(
                 BMKBigTopBar(
                     dark = dark,
                     onClose = onClose,
-                    onSettings = onOpenRepositories,
+                    onRefresh = { refreshTick++ },
+                    refreshing = refreshing,
                     onSearch = { searchActive = !searchActive }
                 )
                 if (searchActive || searchQuery.isNotEmpty()) {
@@ -246,7 +300,8 @@ fun BMKStoreScreen(
                 BMKCompactTopBar(
                     dark = dark,
                     onClose = onClose,
-                    onSettings = onOpenRepositories,
+                    onRefresh = { refreshTick++ },
+                    refreshing = refreshing,
                     onSearch = { searchActive = true; isCollapsed = false }
                 )
             }
@@ -323,6 +378,122 @@ fun BMKStoreScreen(
                             }
                         },
                         onPreview = { pack -> previewPack = pack }
+                    )
+                    1 -> BMKFontsPage(
+                        packs = remoteFonts,
+                        installed = installedFonts,
+                        activeFontId = activeFont,
+                        defaultActive = activeFont == "system",
+                        busyIds = busyAddonIds,
+                        loading = loading,
+                        errorMsg = errorMsg,
+                        dark = dark,
+                        onUseDefault = {
+                            prefs.keyFont = "system"
+                            activeFont = "system"
+                            // Back to the default lettering, so the size it was designed at.
+                            if (!prefs.keyLabelScaleSet) prefs.keyLabelScale = 100
+                        },
+                        onInstall = { pack ->
+                            busyAddonIds = busyAddonIds + pack.id
+                            scope.launch {
+                                val res = withContext(Dispatchers.IO) {
+                                    BMKFontRepository.bmkInstallFont(context, pack)
+                                }
+                                busyAddonIds = busyAddonIds - pack.id
+                                res.onSuccess { fontId ->
+                                    installedFonts = installedFonts + (pack.id to fontId)
+                                    android.widget.Toast.makeText(context, "${pack.name} installed", android.widget.Toast.LENGTH_SHORT).show()
+                                }.onFailure { e ->
+                                    android.widget.Toast.makeText(context, "Install failed: ${e.message ?: "unknown error"}", android.widget.Toast.LENGTH_LONG).show()
+                                }
+                            }
+                        },
+                        onUninstall = { pack ->
+                            busyAddonIds = busyAddonIds + pack.id
+                            scope.launch {
+                                val res = withContext(Dispatchers.IO) {
+                                    BMKFontRepository.bmkUninstallFont(context, pack.id)
+                                }
+                                busyAddonIds = busyAddonIds - pack.id
+                                res.onSuccess {
+                                    val wasActive = installedFonts[pack.id] != null && installedFonts[pack.id] == activeFont
+                                    installedFonts = installedFonts - pack.id
+                                    if (wasActive) {
+                                        prefs.keyFont = "system"
+                                        activeFont = "system"
+                                    }
+                                }.onFailure { e ->
+                                    android.widget.Toast.makeText(context, "Remove failed: ${e.message ?: "unknown error"}", android.widget.Toast.LENGTH_LONG).show()
+                                }
+                            }
+                        },
+                        onUse = { pack ->
+                            val fontId = installedFonts[pack.id]
+                            if (fontId != null) {
+                                prefs.keyFont = fontId
+                                activeFont = fontId
+                                // First store font, before the user has ever set a size:
+                                // start a little smaller so it doesn't arrive looking huge.
+                                if (!prefs.keyLabelScaleSet) prefs.keyLabelScale = BMK_STORE_FONT_SCALE
+                            }
+                        },
+                    )
+                    2 -> BMKSoundsPage(
+                        packs = remoteSounds,
+                        installedIds = installedSounds,
+                        activeId = activeSound,
+                        defaultActive = activeSound == "ios",
+                        soundsEnabled = keySoundsOn,
+                        volumePercent = prefs.soundVolume,
+                        busyIds = busyAddonIds,
+                        loading = loading,
+                        errorMsg = errorMsg,
+                        dark = dark,
+                        onUseDefault = {
+                            prefs.soundPack = "ios"
+                            activeSound = "ios"
+                        },
+                        onInstall = { pack ->
+                            busyAddonIds = busyAddonIds + pack.id
+                            scope.launch {
+                                val res = withContext(Dispatchers.IO) {
+                                    BMKSoundRepository.bmkInstallSound(context, pack)
+                                }
+                                busyAddonIds = busyAddonIds - pack.id
+                                res.onSuccess {
+                                    installedSounds = installedSounds + pack.id
+                                    android.widget.Toast.makeText(context, "${pack.name} installed", android.widget.Toast.LENGTH_SHORT).show()
+                                }.onFailure { e ->
+                                    android.widget.Toast.makeText(context, "Install failed: ${e.message ?: "unknown error"}", android.widget.Toast.LENGTH_LONG).show()
+                                }
+                            }
+                        },
+                        onUninstall = { pack ->
+                            busyAddonIds = busyAddonIds + pack.id
+                            scope.launch {
+                                val res = withContext(Dispatchers.IO) {
+                                    BMKSoundRepository.bmkUninstallSound(context, pack.id)
+                                }
+                                busyAddonIds = busyAddonIds - pack.id
+                                res.onSuccess {
+                                    val wasActive = pack.id in installedSounds && activeSound == pack.id
+                                    installedSounds = installedSounds - pack.id
+                                    if (wasActive) {
+                                        prefs.soundPack = "ios"
+                                        activeSound = "ios"
+                                    }
+                                }.onFailure { e ->
+                                    android.widget.Toast.makeText(context, "Remove failed: ${e.message ?: "unknown error"}", android.widget.Toast.LENGTH_LONG).show()
+                                }
+                            }
+                        },
+                        onUse = { pack ->
+                            // The only place a downloaded pack becomes active. It does not
+                            // touch prefs.soundEnabled, so a muted keyboard stays muted.
+                            prefs.soundPack = pack.id
+                            activeSound = pack.id
+                        },
                     )
                     else -> BMKPlaceholderPage(tabs[page].label, dark)
                 }
@@ -416,7 +587,8 @@ fun BMKStoreScreen(
 private fun BMKBigTopBar(
     dark: Boolean,
     onClose: () -> Unit,
-    onSettings: () -> Unit,
+    onRefresh: () -> Unit,
+    refreshing: Boolean,
     onSearch: () -> Unit,
 ) {
     val textPrimary = if (dark) Color.White else Color.Black
@@ -439,8 +611,12 @@ private fun BMKBigTopBar(
         IconButton(onClick = onSearch) {
             Icon(Icons.Filled.Search, contentDescription = "Search", tint = textPrimary, modifier = Modifier.size(24.dp))
         }
-        IconButton(onClick = onSettings) {
-           Icon(Icons.Filled.Refresh, contentDescription = "Settings", tint = textPrimary, modifier = Modifier.size(24.dp))
+        // The header's refresh control: it reloads the catalog from the network
+        // (the list itself opens from the stored copy, see LaunchedEffect above).
+        IconButton(onClick = onRefresh, enabled = !refreshing) {
+            if (refreshing) CircularProgressIndicator(
+                modifier = Modifier.size(18.dp), strokeWidth = 2.dp, color = textPrimary
+            ) else Icon(Icons.Filled.Refresh, contentDescription = "Refresh", tint = textPrimary, modifier = Modifier.size(24.dp))
         }
     }
 }
@@ -449,7 +625,8 @@ private fun BMKBigTopBar(
 private fun BMKCompactTopBar(
     dark: Boolean,
     onClose: () -> Unit,
-    onSettings: () -> Unit,
+    onRefresh: () -> Unit,
+    refreshing: Boolean,
     onSearch: () -> Unit,
 ) {
     val bg = if (dark) Color(0xFF000000).copy(alpha = 0.95f) else Color.White.copy(alpha = 0.95f)
@@ -474,8 +651,10 @@ private fun BMKCompactTopBar(
         IconButton(onClick = onSearch) {
             Icon(Icons.Filled.Search, contentDescription = "Search", tint = textPrimary)
         }
-        IconButton(onClick = onSettings) {
-            Icon(Icons.Filled.Refresh, contentDescription = "Settings", tint = textPrimary)
+        IconButton(onClick = onRefresh, enabled = !refreshing) {
+            if (refreshing) CircularProgressIndicator(
+                modifier = Modifier.size(18.dp), strokeWidth = 2.dp, color = textPrimary
+            ) else Icon(Icons.Filled.Refresh, contentDescription = "Refresh", tint = textPrimary)
         }
     }
 }

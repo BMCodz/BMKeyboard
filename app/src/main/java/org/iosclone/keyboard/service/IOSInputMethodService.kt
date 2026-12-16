@@ -186,6 +186,7 @@ class IOSInputMethodService : InputMethodService(), KeyboardActionListener {
         }
         ensureLanguagePacks(currentLanguage)
         oneHandedMode = preferences.oneHandedMode
+        org.iosclone.keyboard.view.Motion.applyLabelScale(preferences.keyLabelScale)
         audioHapticFeedback.soundPack = preferences.soundPack
         audioHapticFeedback.hapticPattern = preferences.hapticPattern
         audioHapticFeedback.customPulseMs = preferences.hapticCustomMs

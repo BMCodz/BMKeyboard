@@ -662,7 +662,9 @@ class IOSKeyboardView @JvmOverloads constructor(
 
     private fun drawLabel(canvas: Canvas, text: String, b: RectF, color: Int, size: Float, lift: Float = 0f) {
         textPaint.color = color
-        textPaint.textSize = size
+        // Key Label Size (Settings › Appearance): a store font can read larger than
+        // the default at the same size, so the letters scale on their own.
+        textPaint.textSize = size * Motion.labelScale
         // Emoji on a key (remapped key, Your Symbols row) use the iOS emoji font like the picker.
         textPaint.typeface = if (org.iosclone.keyboard.emoji.EmojiTextView.isEmoji(text))
             org.iosclone.keyboard.emoji.EmojiTextView.getBundledTypeface(context) ?: Motion.keyTypeface else Motion.keyTypeface

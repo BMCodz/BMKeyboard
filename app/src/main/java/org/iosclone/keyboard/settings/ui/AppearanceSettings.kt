@@ -154,6 +154,7 @@ fun KeyboardPreview(
                 sizeKey.hashCode()
                 // The key font (built-in or imported) as the keyboard draws it.
                 org.iosclone.keyboard.view.Motion.fontDir = org.iosclone.keyboard.settings.CustomFonts.dir(frame.context)
+                org.iosclone.keyboard.view.Motion.applyLabelScale(prefs.keyLabelScale)
                 org.iosclone.keyboard.view.Motion.apply(prefs.animationSpeed, prefs.keyFont)
                 kv.invalidate()
                 // Your own arrangement from the Layout Editor (English keyboard), as the keyboard shows it.

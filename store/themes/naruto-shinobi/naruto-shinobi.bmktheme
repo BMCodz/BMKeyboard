@@ -1,0 +1,28 @@
+{
+  "id": "naruto-shinobi",
+  "name": "Naruto Shinobi",
+  "author": "BMCodz",
+  "type": "color",
+  "version": "1.0.0",
+  "sizeKb": 16,
+  "license": "CC0-1.0",
+  "tags": ["anime", "manga", "ninja", "orange", "hidden-leaf"],
+  "previewUrl": "themes/naruto-shinobi/previews/preview.png",
+  "description": "Shinobi orange and black with hidden-leaf green accents.",
+  "colors": {
+    "keyboardBackground": "#141414",
+    "keyFace": "#E8621A",
+    "keyLabel": "#FFFFFF",
+    "accentBlue": "#3FA34D",
+    "panelHighlight": "#2A2A2A",
+    "returnKey": "#3FA34D",
+    "suggestionBar": "#101010",
+    "keyBackgroundPressed": "#C94F12",
+    "modifierKey": "#1F1F1F",
+    "textSecondary": "#FFA45C",
+    "suggestionText": "#FFD9B8",
+    "bottomIcon": "#FFA45C",
+    "returnKeyText": "#FFFFFF",
+    "separator": "#2E2E2E"
+  }
+}

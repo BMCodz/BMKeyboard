@@ -1,0 +1,28 @@
+{
+  "id": "midnight-ocean",
+  "name": "Midnight Ocean",
+  "author": "BMCodz",
+  "type": "color",
+  "version": "1.0.0",
+  "sizeKb": 14,
+  "license": "CC0-1.0",
+  "tags": ["dark", "blue", "ocean", "minimal", "elegant"],
+  "previewUrl": "themes/midnight-ocean/previews/preview.png",
+  "description": "Deep midnight blue with calm ocean accents. Elegant, focused and easy on the eyes at night.",
+  "colors": {
+    "keyboardBackground": "#0A1628",
+    "keyFace": "#1E3A5F",
+    "keyLabel": "#E8F1FF",
+    "accentBlue": "#4A90E2",
+    "panelHighlight": "#4A90E2",
+    "returnKey": "#4A90E2",
+    "suggestionBar": "#0A1628",
+    "keyBackgroundPressed": "#2E4F7A",
+    "modifierKey": "#152C4A",
+    "textSecondary": "#7BA3C9",
+    "suggestionText": "#B8D4F0",
+    "bottomIcon": "#7BA3C9",
+    "returnKeyText": "#FFFFFF",
+    "separator": "#1E3A5F"
+  }
+}

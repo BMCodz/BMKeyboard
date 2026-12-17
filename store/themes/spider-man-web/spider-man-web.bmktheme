@@ -1,0 +1,32 @@
+{
+  "id": "spider-man-web",
+  "name": "Spider-Man Web",
+  "author": "BMCodz",
+  "type": "image",
+  "version": "1.0.0",
+  "sizeKb": 190,
+  "license": "CC0-1.0",
+  "tags": ["superhero", "spiderman", "red", "blue", "image"],
+  "previewUrl": "themes/spider-man-web/previews/preview.png",
+  "description": "Spider red and blue woven with a black web pattern.",
+  "colors": {
+    "keyboardBackground": "#1A0A0E",
+    "keyFace": "#B3121F",
+    "keyLabel": "#FFFFFF",
+    "accentBlue": "#1565C0",
+    "panelHighlight": "#2A0D12",
+    "returnKey": "#1565C0",
+    "suggestionBar": "#12070A",
+    "keyBackgroundPressed": "#D32F2F",
+    "modifierKey": "#2B1015",
+    "textSecondary": "#E8A0A8",
+    "suggestionText": "#FFFFFF",
+    "bottomIcon": "#E8A0A8",
+    "returnKeyText": "#FFFFFF",
+    "separator": "#3A1118"
+  },
+  "images": {
+    "keyFaceUrl": "themes/spider-man-web/images/keyface.png",
+    "backgroundUrl": "themes/spider-man-web/images/background.png"
+  }
+}

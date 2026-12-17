@@ -1,0 +1,28 @@
+{
+  "id": "demon-slayer-flame",
+  "name": "Demon Slayer Flame",
+  "author": "BMCodz",
+  "type": "color",
+  "version": "1.0.0",
+  "sizeKb": 16,
+  "license": "CC0-1.0",
+  "tags": ["anime", "manga", "flame", "red", "dark"],
+  "previewUrl": "themes/demon-slayer-flame/previews/preview.png",
+  "description": "Deep red and black with a flame-orange breathing style.",
+  "colors": {
+    "keyboardBackground": "#120608",
+    "keyFace": "#8B1E1E",
+    "keyLabel": "#FFE3C2",
+    "accentBlue": "#FF6A00",
+    "panelHighlight": "#2A0D0D",
+    "returnKey": "#C1121F",
+    "suggestionBar": "#1A0A0A",
+    "keyBackgroundPressed": "#A52A2A",
+    "modifierKey": "#3A0F0F",
+    "textSecondary": "#E8A06A",
+    "suggestionText": "#FFD9B0",
+    "bottomIcon": "#FF8C42",
+    "returnKeyText": "#FFFFFF",
+    "separator": "#4A1414"
+  }
+}

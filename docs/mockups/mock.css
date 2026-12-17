@@ -1,0 +1,68 @@
+/* Shared iOS-style mock chrome for BM Keyboard screenshots.
+   Designed at 1080 x 2340 px (a 360 x 780 dp phone at 3x). */
+:root{
+  --bg:#F7F7F9;
+  --card:#FFFFFF;
+  --ink:#000000;
+  --ink-2:#8E8E93;
+  --hair:rgba(60,60,67,.29);
+  --kbd-bg:#D1D3D9;
+  --key:#FFFFFF;
+  --key-special:#ABB0BA;
+  --key-shadow:0 1px 0 rgba(0,0,0,.32);
+  --blue:#0A84FF;
+  --pad:27px;
+  --gap:18px;
+  --k-h:129px;
+  --r-key:15px;
+  --font-ar:"Noto Sans Arabic","Noto Naskh Arabic",sans-serif;
+  --font-en:"Liberation Sans","Noto Sans",sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-font-smoothing:antialiased}
+html,body{width:1080px;height:2340px;overflow:hidden;background:#fff}
+body{font-family:var(--font-ar);color:var(--ink)}
+body.en{font-family:var(--font-en)}
+.screen{width:1080px;height:2340px;display:flex;flex-direction:column;background:var(--bg);position:relative}
+
+/* ---------- status bar ---------- */
+.statusbar{height:150px;flex:0 0 150px;display:flex;align-items:center;justify-content:space-between;
+  padding:0 54px 0 66px;font-size:44px;font-weight:600;letter-spacing:.5px;background:inherit}
+.statusbar .right{display:flex;align-items:center;gap:14px}
+.sb-time{font-family:var(--font-en);font-size:44px;font-weight:600}
+
+/* ---------- generic app area ---------- */
+.app{flex:1 1 auto;position:relative;display:flex;flex-direction:column;min-height:0;background:var(--bg)}
+
+/* ---------- keyboard ---------- */
+.keyboard{flex:0 0 auto;background:var(--kbd-bg);padding:14px var(--pad) 46px;user-select:none}
+.sugg{display:flex;align-items:center;height:132px;padding:0 6px;margin-bottom:6px}
+.sugg span{flex:1;text-align:center;font-size:52px;color:#000;font-weight:500;position:relative;overflow:hidden;white-space:nowrap}
+.sugg span + span::before{content:"";position:absolute;inset-inline-start:0;top:50%;transform:translateY(-50%);height:56px;width:2px;background:rgba(60,60,67,.22)}
+.row{display:flex;gap:var(--gap);margin-bottom:var(--gap)}
+.row:last-child{margin-bottom:0}
+.key{flex:1 1 0;height:var(--k-h);background:var(--key);border-radius:var(--r-key);
+  display:flex;align-items:center;justify-content:center;font-size:66px;font-weight:400;line-height:1;
+  box-shadow:var(--key-shadow);position:relative}
+.key.special{background:var(--key-special);font-size:44px}
+.key.wide15{flex-grow:1.5}
+.key.space{flex-grow:4.2;font-size:44px;color:#000}
+.key.ret{flex-grow:2;font-size:44px}
+.key svg{display:block}
+.key .lbl{font-family:var(--font-en);font-size:40px;font-weight:500}
+body.ar .key .lbl{font-family:var(--font-ar)}
+.key.ghost{background:transparent;box-shadow:none}
+
+/* ---------- sheet (Writing Tools / Translate) ---------- */
+.dim{position:absolute;inset:0;background:rgba(0,0,0,.32)}
+.sheet{position:absolute;inset-inline:0;bottom:0;background:#F2F2F7;border-radius:44px 44px 0 0;
+  padding:30px 40px 60px;box-shadow:0 -12px 60px rgba(0,0,0,.18)}
+.sheet h2{font-size:56px;font-weight:700;letter-spacing:-.5px}
+.sheet .sub{font-size:38px;color:var(--ink-2);margin-top:10px}
+.grabber{width:120px;height:8px;border-radius:4px;background:#C7C7CC;margin:0 auto 26px}
+
+/* ---------- generic bits ---------- */
+.card{background:#fff;border-radius:28px}
+.rowline{display:flex;align-items:center;gap:26px;padding:30px 34px;position:relative}
+.rowline + .rowline::before{content:"";position:absolute;inset-inline-start:110px;top:0;height:2px;background:var(--hair);width:calc(100% - 110px)}
+.chev{color:#C4C4C8}
+.hint{font-size:34px;color:var(--ink-2)}

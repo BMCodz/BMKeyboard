@@ -1,0 +1,24 @@
+{
+  "id": "synthwave-highway",
+  "name": "Synthwave Highway",
+  "author": "BMCodz",
+  "type": "color",
+  "version": "1.0.0",
+  "sizeKb": 24,
+  "license": "CC0-1.0",
+  "tags": ["dark", "neon", "retro"],
+  "previewUrl": "themes/synthwave-highway/previews/preview.png",
+  "description": "A neon cyberpunk highway. Purple and cyan glow across every key.",
+   "colors": {
+    "keyboardBackground": "#130821",
+    "keyFace": "#2D1448",
+    "keyLabel": "#FF66A3",
+    "accentBlue": "#FF66A3",
+    "panelHighlight": "#3D1F5E",
+    "returnKey": "#2D1448",
+    "suggestionBar": "#1A0A30",
+    "textSecondary": "#FF66A3",
+    "suggestionText": "#FF66A3",
+    "bottomIcon": "#FF66A3"
+  }
+}

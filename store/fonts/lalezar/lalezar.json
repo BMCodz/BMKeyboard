@@ -1,0 +1,20 @@
+{
+ "id": "lalezar",
+ "name": "Lalezar",
+ "author": "BMCodz",
+ "type": "font",
+ "version": "1.0.0",
+ "sizeKb": 283.2,
+ "license": "OFL-1.1",
+ "tags": [
+  "arabic",
+  "latin",
+  "display",
+  "bold",
+  "poster"
+ ],
+ "previewUrl": "fonts/lalezar/preview.png",
+ "description": "Bold display Arabic in the Iranian poster tradition. Loud and condensed; best for theme headers and accent keys.",
+ "fileUrl": "fonts/lalezar/Lalezar-Regular.ttf",
+ "fileFormat": "ttf"
+}

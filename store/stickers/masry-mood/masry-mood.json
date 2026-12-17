@@ -1,0 +1,20 @@
+{
+  "id": "masry-mood",
+  "name": "مزاج اليوم",
+  "author": "BMCodz",
+  "version": "1.0.0",
+  "sizeKb": 345,
+  "license": "CC-BY-4.0",
+  "tags": [
+    "arabic",
+    "egyptian",
+    "mood",
+    "faces",
+    "emoji",
+    "reactions"
+  ],
+  "previewUrl": "stickers/masry-mood/preview.png",
+  "description": "مزاج اليوم وشوش معبرة - 12 ستيكر",
+  "fileUrl": "stickers/masry-mood/masry-mood.wastickers",
+  "fileFormat": "wastickers"
+}

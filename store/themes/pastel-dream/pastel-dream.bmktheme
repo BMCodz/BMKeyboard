@@ -1,0 +1,28 @@
+{
+  "id": "pastel-dream",
+  "name": "Pastel Dream",
+  "author": "BMCodz",
+  "type": "color",
+  "version": "1.0.0",
+  "sizeKb": 14,
+  "license": "CC0-1.0",
+  "tags": ["pastel", "soft", "pink", "light", "kawaii"],
+  "previewUrl": "themes/pastel-dream/previews/preview.png",
+  "description": "Soft pastel pink vibes for gentle typing. Clean, light and kawaii — perfect for pastel lovers.",
+  "colors": {
+    "keyboardBackground": "#FFE5EC",
+    "keyFace": "#FFC2D1",
+    "keyLabel": "#5C3A4E",
+    "accentBlue": "#FF8FAB",
+    "panelHighlight": "#FFFFFF",
+    "returnKey": "#FF8FAB",
+    "suggestionBar": "#FFE5EC",
+    "keyBackgroundPressed": "#FFD6E0",
+    "modifierKey": "#FFD6E0",
+    "textSecondary": "#8B5A6E",
+    "suggestionText": "#5C3A4E",
+    "bottomIcon": "#8B5A6E",
+    "returnKeyText": "#FFFFFF",
+    "separator": "#FFC2D1"
+  }
+}

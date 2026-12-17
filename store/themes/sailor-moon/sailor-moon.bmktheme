@@ -1,0 +1,28 @@
+{
+  "id": "sailor-moon",
+  "name": "Sailor Moon",
+  "author": "BMCodz",
+  "type": "color",
+  "version": "1.0.0",
+  "sizeKb": 14,
+  "license": "CC0-1.0",
+  "tags": ["anime", "girls", "navy", "gold", "moon"],
+  "previewUrl": "themes/sailor-moon/previews/preview.png",
+  "description": "Deep navy with gold accents and a crescent-white glow.",
+  "colors": {
+    "keyboardBackground": "#0A1A4F",
+    "keyFace": "#1C3A8F",
+    "keyLabel": "#F5E6A8",
+    "accentBlue": "#FFD700",
+    "panelHighlight": "#142A6B",
+    "returnKey": "#FFD700",
+    "suggestionBar": "#081340",
+    "keyBackgroundPressed": "#2A4BB0",
+    "modifierKey": "#10245E",
+    "textSecondary": "#9FB4E8",
+    "suggestionText": "#FFF2C4",
+    "bottomIcon": "#FFD700",
+    "returnKeyText": "#0A1A4F",
+    "separator": "#2A3F88"
+  }
+}

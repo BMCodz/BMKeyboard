@@ -1,0 +1,20 @@
+{
+ "id": "cairo",
+ "name": "Cairo",
+ "author": "BMCodz",
+ "type": "font",
+ "version": "1.0.0",
+ "sizeKb": 160.9,
+ "license": "OFL-1.1",
+ "tags": [
+  "arabic",
+  "latin",
+  "sans",
+  "modern",
+  "clean"
+ ],
+ "previewUrl": "fonts/cairo/preview.png",
+ "description": "Modern geometric sans by Mohamed Gaber. Clean Arabic and Latin in one face, tuned here to SemiBold so key labels stay crisp at small sizes.",
+ "fileUrl": "fonts/cairo/Cairo-SemiBold.ttf",
+ "fileFormat": "ttf"
+}

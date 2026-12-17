@@ -1,0 +1,29 @@
+{
+  "id": "starry-night",
+  "name": "Starry Night",
+  "author": "BMCodz",
+  "type": "image",
+  "version": "1.0.0",
+  "sizeKb": 190,
+  "license": "CC0-1.0",
+  "tags": ["night", "stars", "galaxy", "image", "dark"],
+  "previewUrl": "themes/starry-night/previews/preview.png",
+  "description": "A swirling starry night over deep blue keys.",
+  "colors": {
+    "keyboardBackground": "#0B1026",
+    "keyFace": "#1A2456",
+    "keyLabel": "#E8E8FF",
+    "accentBlue": "#6C8CFF",
+    "panelHighlight": "#1A2456",
+    "returnKey": "#6C8CFF",
+    "suggestionBar": "#0F1638",
+    "textSecondary": "#8E9BE0",
+    "suggestionText": "#E8E8FF",
+    "bottomIcon": "#8E9BE0",
+    "separator": "#1A2456"
+  },
+  "images": {
+    "keyFaceUrl": "themes/starry-night/images/keyface.png",
+    "backgroundUrl": "themes/starry-night/images/background.png"
+  }
+}

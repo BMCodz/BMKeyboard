@@ -1,0 +1,20 @@
+{
+ "id": "notosansarabic",
+ "name": "Noto Sans Arabic",
+ "author": "BMCodz",
+ "type": "font",
+ "version": "1.0.0",
+ "sizeKb": 190.1,
+ "license": "OFL-1.1",
+ "tags": [
+  "arabic",
+  "latin",
+  "sans",
+  "neutral",
+  "complete"
+ ],
+ "previewUrl": "fonts/notosansarabic/preview.png",
+ "description": "Google's neutral Arabic sans, the safest all-round face for key labels. Medium weight, normal width.",
+ "fileUrl": "fonts/notosansarabic/NotoSansArabic-Medium.ttf",
+ "fileFormat": "ttf"
+}

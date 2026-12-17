@@ -1,0 +1,32 @@
+{
+  "id": "batman-gotham",
+  "name": "Batman Gotham",
+  "author": "BMCodz",
+  "type": "image",
+  "version": "1.0.0",
+  "sizeKb": 190,
+  "license": "CC0-1.0",
+  "tags": ["superhero", "batman", "gotham", "dark", "image"],
+  "previewUrl": "themes/batman-gotham/previews/preview.png",
+  "description": "Black and dark grey Gotham nights lit by a bat-signal yellow glow.",
+  "colors": {
+    "keyboardBackground": "#0A0A0C",
+    "keyFace": "#1F2126",
+    "keyLabel": "#F5D000",
+    "accentBlue": "#F5D000",
+    "panelHighlight": "#2A2D33",
+    "returnKey": "#F5D000",
+    "suggestionBar": "#0D0D10",
+    "keyBackgroundPressed": "#33363D",
+    "modifierKey": "#17181C",
+    "textSecondary": "#9AA0A8",
+    "suggestionText": "#F5D000",
+    "bottomIcon": "#9AA0A8",
+    "returnKeyText": "#0A0A0C",
+    "separator": "#2E3138"
+  },
+  "images": {
+    "keyFaceUrl": "themes/batman-gotham/images/keyface.png",
+    "backgroundUrl": "themes/batman-gotham/images/background.png"
+  }
+}

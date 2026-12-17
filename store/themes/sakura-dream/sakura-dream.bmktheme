@@ -1,0 +1,29 @@
+{
+  "id": "sakura-dream",
+  "name": "Sakura Dream",
+  "author": "BMCodz",
+  "type": "image",
+  "version": "1.0.0",
+  "sizeKb": 180,
+  "license": "CC0-1.0",
+  "tags": ["sakura", "pink", "flowers", "image", "light"],
+  "previewUrl": "themes/sakura-dream/previews/preview.png",
+  "description": "Cherry-blossom petals and a soft pink palette, with per-key and background images.",
+  "colors": {
+    "keyboardBackground": "#FFF0F5",
+    "keyFace": "#FFD1DC",
+    "keyLabel": "#8B3A62",
+    "accentBlue": "#FF6B9D",
+    "panelHighlight": "#FFE4EC",
+    "returnKey": "#FF6B9D",
+    "suggestionBar": "#FFE4EC",
+    "textSecondary": "#A85C7C",
+    "suggestionText": "#8B3A62",
+    "bottomIcon": "#A85C7C",
+    "separator": "#FFD1DC"
+  },
+  "images": {
+    "keyFaceUrl": "themes/sakura-dream/images/keyface.png",
+    "backgroundUrl": "themes/sakura-dream/images/background.png"
+  }
+}

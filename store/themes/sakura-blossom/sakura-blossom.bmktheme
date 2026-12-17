@@ -1,0 +1,28 @@
+{
+  "id": "sakura-blossom",
+  "name": "Sakura Blossom",
+  "author": "BMCodz",
+  "type": "color",
+  "version": "1.0.0",
+  "sizeKb": 14,
+  "license": "CC0-1.0",
+  "tags": ["anime", "sakura", "pink", "japanese", "kawaii"],
+  "previewUrl": "themes/sakura-blossom/previews/preview.png",
+  "description": "Cherry blossom pink inspired by spring in Japan. Delicate, feminine and anime-friendly.",
+  "colors": {
+    "keyboardBackground": "#FFF5F7",
+    "keyFace": "#FFB7C5",
+    "keyLabel": "#7A2E3E",
+    "accentBlue": "#C9184A",
+    "panelHighlight": "#FFFFFF",
+    "returnKey": "#C9184A",
+    "suggestionBar": "#FFF5F7",
+    "keyBackgroundPressed": "#FFC9D3",
+    "modifierKey": "#FFC9D3",
+    "textSecondary": "#A85566",
+    "suggestionText": "#7A2E3E",
+    "bottomIcon": "#A85566",
+    "returnKeyText": "#FFFFFF",
+    "separator": "#FFB7C5"
+  }
+}

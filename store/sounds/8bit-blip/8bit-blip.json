@@ -1,0 +1,25 @@
+{
+ "id": "8bit-blip",
+ "name": "8-Bit Blip",
+ "author": "BMCodz",
+ "type": "sound",
+ "version": "1.0.0",
+ "sizeKb": 31.2,
+ "license": "CC0-1.0",
+ "tags": [
+  "retro",
+  "chiptune",
+  "arcade"
+ ],
+ "previewUrl": "sounds/8bit-blip/preview.png",
+ "description": "Square-wave blips with a handheld flavour. Pairs with pixel and arcade themes.",
+ "files": {
+  "tap": "sounds/8bit-blip/tap.ogg",
+  "space": "sounds/8bit-blip/space.ogg",
+  "enter": "sounds/8bit-blip/enter.ogg",
+  "delete": "sounds/8bit-blip/delete.ogg",
+  "shift": "sounds/8bit-blip/shift.ogg"
+ },
+ "fileUrl": "sounds/8bit-blip/8bit-blip.zip",
+ "fileFormat": "zip"
+}

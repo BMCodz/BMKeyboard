@@ -1,0 +1,7 @@
+{
+  "version": "0.0.0",
+  "title": "Update available",
+  "message": "Set this file's version to the new version number when you publish a build, and put the APK or the page in url.",
+  "url": "https://github.com/BMCodz/BMKeyboard/releases",
+  "mandatory": false
+}

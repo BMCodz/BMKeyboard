@@ -1,0 +1,8 @@
+Put AppleColorEmoji.ttf in this folder.
+
+Expected file: AppleColorEmoji.ttf
+Size: 22,296,756 bytes
+sha256: ee63014bdbbc06b446bb5c51089aec5b44d6942f7eafd7a4f4fa3eb51ed5f893
+
+It is the same font file your app downloads today, so if you already have it,
+copy that exact file here - do not re-save or re-encode it, the app checks the hash.

@@ -1,7 +1,7 @@
 {
   "name": "BM Keyboard Official Store",
   "author": "BMCodz",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "baseUrl": "https://raw.githubusercontent.com/BMCodz/bm-keyboard-store/main/",
   "themes": [
     "themes/synthwave-highway/synthwave-highway.bmktheme",
@@ -28,47 +28,52 @@
     "themes/minecraft-block/minecraft-block.bmktheme"
   ],
   "fonts": [
-  "fonts/amiri/amiri.json",
-  "fonts/baloobhaijaan2/baloobhaijaan2.json",
-  "fonts/bungee/bungee.json",
-  "fonts/cairo/cairo.json",
-  "fonts/caveat/caveat.json",
-  "fonts/changa/changa.json",
-  "fonts/ibmplexsansarabic/ibmplexsansarabic.json",
-  "fonts/jetbrains-mono/jetbrains-mono.json",
-  "fonts/kufam/kufam.json",
-  "fonts/lalezar/lalezar.json",
-  "fonts/lemonada/lemonada.json",
-  "fonts/notokufiarabic/notokufiarabic.json",
-  "fonts/notosansarabic/notosansarabic.json",
-  "fonts/press-start-2p/press-start-2p.json",
-  "fonts/readexpro/readexpro.json",
-  "fonts/reemkufi/reemkufi.json",
-  "fonts/tajawal/tajawal.json"
- ],
- "sounds": [
-  "sounds/8bit-blip/8bit-blip.json",
-  "sounds/bubble-pop/bubble-pop.json",
-  "sounds/glass-tap/glass-tap.json",
-  "sounds/marimba/marimba.json",
-  "sounds/mechanical-thock/mechanical-thock.json",
-  "sounds/soft-click/soft-click.json",
-  "sounds/typewriter/typewriter.json"
- ],
+    "fonts/amiri/amiri.json",
+    "fonts/baloobhaijaan2/baloobhaijaan2.json",
+    "fonts/bungee/bungee.json",
+    "fonts/cairo/cairo.json",
+    "fonts/caveat/caveat.json",
+    "fonts/changa/changa.json",
+    "fonts/ibmplexsansarabic/ibmplexsansarabic.json",
+    "fonts/jetbrains-mono/jetbrains-mono.json",
+    "fonts/kufam/kufam.json",
+    "fonts/lalezar/lalezar.json",
+    "fonts/lemonada/lemonada.json",
+    "fonts/notokufiarabic/notokufiarabic.json",
+    "fonts/notosansarabic/notosansarabic.json",
+    "fonts/press-start-2p/press-start-2p.json",
+    "fonts/readexpro/readexpro.json",
+    "fonts/reemkufi/reemkufi.json",
+    "fonts/tajawal/tajawal.json"
+  ],
+  "sounds": [
+    "sounds/8bit-blip/8bit-blip.json",
+    "sounds/bubble-pop/bubble-pop.json",
+    "sounds/glass-tap/glass-tap.json",
+    "sounds/marimba/marimba.json",
+    "sounds/mechanical-thock/mechanical-thock.json",
+    "sounds/soft-click/soft-click.json",
+    "sounds/typewriter/typewriter.json"
+  ],
   "stickers": [
-  "stickers/limmy/limmy.json",
-  "stickers/baba/baba.json",
-  "stickers/cuppy/cuppy.json",
-  "stickers/cuppy2/cuppy2.json",
-  "stickers/cuppy3/cuppy3.json",
-  "stickers/masry-reactions/masry-reactions.json",
-  "stickers/masry-celebrate/masry-celebrate.json",
-  "stickers/masry-food/masry-food.json",
-  "stickers/masry-mood/masry-mood.json",
-  "stickers/masry-reactions-2/masry-reactions-2.json",
-  "stickers/masry-tech/masry-tech.json",
-  "stickers/sohba-chat/sohba-chat.json",
-  "stickers/sohba-memes/sohba-memes.json",
-  "stickers/kayata-w-dafa/kayata-w-dafa.json"
-]
+    "stickers/limmy/limmy.json",
+    "stickers/baba/baba.json",
+    "stickers/cuppy/cuppy.json",
+    "stickers/cuppy2/cuppy2.json",
+    "stickers/cuppy3/cuppy3.json",
+    "stickers/masry-reactions/masry-reactions.json",
+    "stickers/masry-celebrate/masry-celebrate.json",
+    "stickers/masry-food/masry-food.json",
+    "stickers/masry-mood/masry-mood.json",
+    "stickers/masry-reactions-2/masry-reactions-2.json",
+    "stickers/masry-tech/masry-tech.json",
+    "stickers/sohba-chat/sohba-chat.json",
+    "stickers/sohba-memes/sohba-memes.json",
+    "stickers/kayata-w-dafa/kayata-w-dafa.json"
+  ],
+  "shortcuts": [
+    "shortcuts/zakhrafa-arabic/zakhrafa-arabic.json",
+    "shortcuts/masry-chat/masry-chat.json",
+    "shortcuts/english-quick/english-quick.json"
+  ]
 }

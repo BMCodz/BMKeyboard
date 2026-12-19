@@ -1,0 +1,51 @@
+{
+  "id": "masry-chat",
+  "name": "مصري سريع",
+  "author": "BMCodz",
+  "version": "1.0.0",
+  "sizeKb": 1.0,
+  "license": "CC0-1.0",
+  "tags": [
+    "arabic",
+    "egyptian",
+    "chat",
+    "everyday"
+  ],
+  "description": "اختصارات كلام يومي على الواتس والماسنجر: ترد بسرعة من غير ما تكتب الجملة كلها.",
+  "count": 24,
+  "preview": [
+    {
+      "shortcut": "تمام",
+      "phrase": "تمام، هبعتهالك حالاً"
+    },
+    {
+      "shortcut": "بكره",
+      "phrase": "هشوفها بكرة وأرد عليك"
+    },
+    {
+      "shortcut": "دقيقه",
+      "phrase": "دقيقة واحدة وأكون معاك"
+    },
+    {
+      "shortcut": "ماشي",
+      "phrase": "ماشي، خلصان"
+    },
+    {
+      "shortcut": "تحت",
+      "phrase": "تحت أمرك"
+    },
+    {
+      "shortcut": "شكرا",
+      "phrase": "شكراً جزيلاً، ربنا يكرمك"
+    },
+    {
+      "shortcut": "معلش",
+      "phrase": "معلش، حصل خير"
+    },
+    {
+      "shortcut": "هحاول",
+      "phrase": "هحاول أشوفها النهاردة"
+    }
+  ],
+  "fileUrl": "shortcuts/masry-chat/masry-chat.bmkshortcuts"
+}

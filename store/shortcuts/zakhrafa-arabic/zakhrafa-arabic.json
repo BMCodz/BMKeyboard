@@ -1,0 +1,51 @@
+{
+  "id": "zakhrafa-arabic",
+  "name": "زخرفة عربي",
+  "author": "BMCodz",
+  "version": "1.0.0",
+  "sizeKb": 256.8,
+  "license": "CC0-1.0",
+  "tags": [
+    "arabic",
+    "zakhrafa",
+    "decoration",
+    "chat"
+  ],
+  "description": "أكثر من ٤ آلاف كلمة مزخرفة جاهزة: تكتب الكلمة العادية وتطلع مزخرفة على طول.",
+  "count": 4208,
+  "preview": [
+    {
+      "shortcut": "حبيبتي",
+      "phrase": "❥حُـبّـيَبّـِ✭ٍـۣۖتيَۧ❥"
+    },
+    {
+      "shortcut": "اشكيلي",
+      "phrase": "اَٰشَُكٍٰيَٰلْٰـيََُٰ💔"
+    },
+    {
+      "shortcut": "مشكلتك",
+      "phrase": "مٰ̯ۧـشٰ̯ۧکـٰۧلتـک ↵⁽☻̯⁾ֆ‘"
+    },
+    {
+      "shortcut": "اقصد",
+      "phrase": "اقصـ﴿ٍ🌹﴾ٍّـد"
+    },
+    {
+      "shortcut": "اكثر",
+      "phrase": "أكٌـًـًْـً🔥ـْـًْـًثّر"
+    },
+    {
+      "shortcut": "متستاهل",
+      "phrase": "• مَُتَٰـسٍٰتٌِٰاهّٰل 😟ֆ"
+    },
+    {
+      "shortcut": "متستاهلين",
+      "phrase": "مَُتَٰـسٍٰتٌِٰاهّٰلين 😟ֆ"
+    },
+    {
+      "shortcut": "ملل",
+      "phrase": "مـلٌٰ̲۫۫ـٰ̲ـِل ۦ˛⁽🏌₎⇣۫"
+    }
+  ],
+  "fileUrl": "shortcuts/zakhrafa-arabic/zakhrafa-arabic.bmkshortcuts"
+}

@@ -2,7 +2,7 @@
   "name": "BM Keyboard Official Store",
   "author": "BMCodz",
   "version": "1.2.0",
-  "baseUrl": "https://raw.githubusercontent.com/BMCodz/bm-keyboard-store/main/",
+  "baseUrl": "https://raw.githubusercontent.com/BMCodz/BMKeyboard/main/store/",
   "themes": [
     "themes/synthwave-highway/synthwave-highway.bmktheme",
     "themes/pastel-dream/pastel-dream.bmktheme",

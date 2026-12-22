@@ -1,0 +1,55 @@
+# Baseline profile for BM Keyboard.
+#
+# Human-writable ART profile, merged by AGP from app/src/main/baseline-prof.txt (AGP 7.4+).
+# Class rules: everything in the class is compiled ahead of time instead of interpreted on the
+# first runs. These are the classes that run when Settings is opened and scrolled: the screen and
+# its composables, the row model, the preference accessors, the i18n lookup, the theme resolve and
+# the image cache the Store rows use. A rule that does not match anything is ignored, not fatal.
+
+# ---- Settings: the screen, the home and the sub-pages
+HSPLcom/bmcodz/keyboard/settings/BMKSettingsActivity;
+HSPLcom/bmcodz/keyboard/settings/ui/BMKSettingsScreenKt;
+HSPLcom/bmcodz/keyboard/settings/ui/BMKSettingsV6HomeKt;
+HSPLcom/bmcodz/keyboard/settings/ui/BMKSettingsV6HomeKt$HomeSnapshot;
+HSPLcom/bmcodz/keyboard/settings/ui/ComposableSingletons$BMKSettingsV6HomeKt;
+HSPLcom/bmcodz/keyboard/settings/ui/BMKSettingsV6ModelKt;
+HSPLcom/bmcodz/keyboard/settings/ui/BMKSettingsV6Model$SettingsHomeModel;
+HSPLcom/bmcodz/keyboard/settings/ui/BMKSettingsV7StyleKt;
+HSPLcom/bmcodz/keyboard/settings/ui/ComposableSingletons$BMKSettingsV7StyleKt;
+HSPLcom/bmcodz/keyboard/settings/ui/BMKGlassControlsKt;
+HSPLcom/bmcodz/keyboard/settings/ui/BMKAppearanceSettingsKt;
+HSPLcom/bmcodz/keyboard/settings/ui/BMKStatusBarKt;
+
+# ---- Settings: the values behind every row
+HSPLcom/bmcodz/keyboard/settings/KeyboardPreferences;
+HSPLcom/bmcodz/keyboard/settings/SettingsRegistry;
+HSPLcom/bmcodz/keyboard/settings/BMKSettingsRegistryKt;
+HSPLcom/bmcodz/keyboard/settings/BMKWhatsNewKt;
+HSPLcom/bmcodz/keyboard/theme/AppearanceStore;
+
+# ---- Text: every row draws through here
+HSPLcom/bmcodz/keyboard/i18n/I18n;
+HSPLcom/bmcodz/keyboard/i18n/BMKI18nKt;
+
+# ---- The look: resolved once per page and per preview
+HSPLcom/bmcodz/keyboard/theme/KeyboardTheme;
+HSPLcom/bmcodz/keyboard/theme/BMKKeyboardThemeKt;
+HSPLcom/bmcodz/keyboard/theme/ThemeEngine;
+HSPLcom/bmcodz/keyboard/theme/ThemeElements;
+HSPLcom/bmcodz/keyboard/theme/ThemeColors;
+HSPLcom/bmcodz/keyboard/theme/BMKKeyboardAppearanceKt;
+HSPLcom/bmcodz/keyboard/theme/ColorMath;
+
+# ---- Pictures: row icons and the announcement card
+HSPLcom/bmcodz/keyboard/store/BMKStoreImages;
+
+# ---- Compose runtime and layout: the machinery every frame goes through
+HSPLandroidx/compose/runtime/ComposerImpl;
+HSPLandroidx/compose/runtime/Recomposer;
+HSPLandroidx/compose/runtime/SnapshotStateKt;
+HSPLandroidx/compose/runtime/snapshots/SnapshotStateObserver;
+HSPLandroidx/compose/ui/platform/AndroidComposeView;
+HSPLandroidx/compose/ui/node/LayoutNode;
+HSPLandroidx/compose/foundation/lazy/LazyListState;
+HSPLandroidx/compose/ui/text/TextLayoutResult;
+HSPLandroidx/compose/ui/text/AndroidTextPaint;

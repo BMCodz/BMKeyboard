@@ -1,13 +1,26 @@
 <?xml version="1.0" encoding="utf-8"?>
 <spell-checker xmlns:android="http://schemas.android.com/apk/res/android"
     android:label="@string/ime_name"
-    android:settingsActivity="org.iosclone.keyboard.settings.SettingsActivity">
-    <subtype android:label="@string/ime_name" android:subtypeLocale="en_US" />
-    <subtype android:label="@string/ime_name" android:subtypeLocale="en_GB" />
-    <subtype android:label="@string/ime_name" android:subtypeLocale="es" />
-    <subtype android:label="@string/ime_name" android:subtypeLocale="fr" />
-    <subtype android:label="@string/ime_name" android:subtypeLocale="de" />
-    <subtype android:label="@string/ime_name" android:subtypeLocale="it" />
-    <subtype android:label="@string/ime_name" android:subtypeLocale="pt" />
-    <subtype android:label="@string/ime_name" android:subtypeLocale="nl" />
+    android:settingsActivity="com.bmcodz.keyboard.settings.BMKSettingsActivity">
+    <subtype android:label="@string/ime_name" android:subtypeLocale="en_US" android:languageTag="en-US" />
+    <subtype android:label="@string/ime_name" android:subtypeLocale="en_GB" android:languageTag="en-GB" />
+    <subtype android:label="@string/ime_name" android:subtypeLocale="es" android:languageTag="es" />
+    <subtype android:label="@string/ime_name" android:subtypeLocale="fr" android:languageTag="fr" />
+    <subtype android:label="@string/ime_name" android:subtypeLocale="de" android:languageTag="de" />
+    <subtype android:label="@string/ime_name" android:subtypeLocale="it" android:languageTag="it" />
+    <subtype android:label="@string/ime_name" android:subtypeLocale="pt" android:languageTag="pt" />
+    <subtype android:label="@string/ime_name" android:subtypeLocale="nl" android:languageTag="nl" />
+    <!-- Only languages that have a word list: the service has nothing to check without one. -->
+    <subtype android:label="@string/ime_name" android:subtypeLocale="ar" android:languageTag="ar" />
+    <subtype android:label="@string/ime_name" android:subtypeLocale="ru" android:languageTag="ru" />
+    <subtype android:label="@string/ime_name" android:subtypeLocale="uk" android:languageTag="uk" />
+    <subtype android:label="@string/ime_name" android:subtypeLocale="tr" android:languageTag="tr" />
+    <subtype android:label="@string/ime_name" android:subtypeLocale="pl" android:languageTag="pl" />
+    <subtype android:label="@string/ime_name" android:subtypeLocale="sv" android:languageTag="sv" />
+    <subtype android:label="@string/ime_name" android:subtypeLocale="no" android:languageTag="no" />
+    <!-- Norwegian Bokmål reports itself as nb_NO, which "no" does not match: without this the
+         framework drops the subtype and the checker cannot be selected for it (v7.51). -->
+    <subtype android:label="@string/ime_name" android:subtypeLocale="nb" android:languageTag="nb" />
+    <subtype android:label="@string/ime_name" android:subtypeLocale="da" android:languageTag="da" />
+    <subtype android:label="@string/ime_name" android:subtypeLocale="id" android:languageTag="id" />
 </spell-checker>

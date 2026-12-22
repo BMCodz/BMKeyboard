@@ -1,0 +1,40 @@
+BM Keyboard
+Copyright (C) 2026 bmcodz (Basem Mohamed)
+
+This distribution includes material from the projects below. Their notices are
+reproduced here as their licences require.
+
+iOS Keyboard for Android
+  Copyright qxmcu
+  https://github.com/qxmcu/ios-keyboard-android
+  Apache License, Version 2.0 (LICENSES/LICENSE-APACHE-2.0.txt)
+
+  Modified by bmcodz for BM Keyboard: renamed to BM Keyboard and the package
+  com.bmcodz.keyboard, rebranded, the settings screens rebuilt, the store, the
+  sticker importers, the in-app legal pages and the update feed added, and the
+  app's own name, strings, icons and colours changed throughout.
+
+Coopsec161's fork of the same project
+  https://github.com/Coopsec161/ios-keyboard-android
+  Apache License, Version 2.0
+
+WMKeyboard
+  Copyright (c) 2026 Wasi Master
+  https://github.com/wasi-master/wmkeyboard
+  MIT License (LICENSES/LICENSE-MIT-WMKEYBOARD.txt)
+
+SymSpell
+  Copyright (c) 2018 Wolf Garbe
+  https://github.com/wolfgarbe/SymSpell
+  MIT License (LICENSES/LICENSE-MIT-SYMSPELL.txt)
+
+Vosk, JNA, Lottie, AndroidX, Jetpack Compose, the Kotlin standard library and
+kotlinx-coroutines are used under the Apache License, Version 2.0.
+
+Google ML Kit Translation is used under the ML Kit Terms of Service,
+https://developers.google.com/ml-kit/terms
+
+The word lists, the emoji data and the Japanese and Chinese conversion tables
+carry their own attribution and licence terms; see THIRD_PARTY_NOTICES.md.
+
+BM Keyboard as a whole is distributed under the Apache License, Version 2.0.

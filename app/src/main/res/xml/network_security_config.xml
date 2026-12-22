@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Cleartext stays allowed for one case: a local AI server the user typed in
+  (http://192.168.1.20:11434/v1 and the like). Every address the app itself talks to is
+  https only, so a wrong or redirected URL fails closed instead of silently downgrading.
+-->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="true" />
+    <domain-config cleartextTrafficPermitted="false">
+        <domain includeSubdomains="true">api.github.com</domain>
+        <domain includeSubdomains="true">github.com</domain>
+        <domain includeSubdomains="true">raw.githubusercontent.com</domain>
+        <domain includeSubdomains="true">generativelanguage.googleapis.com</domain>
+        <domain includeSubdomains="true">api.telegram.org</domain>
+    </domain-config>
+</network-security-config>

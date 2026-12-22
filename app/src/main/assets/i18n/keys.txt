@@ -44,7 +44,7 @@ Double-Tap Space for Period
 Spacebar Cursor Trackpad
 Hold spacebar and drag to smoothly move cursor
 Spell Check in Apps
-Red underlines and fixes in other apps: choose iOS Keyboard as Android's spell checker
+Red underlines and fixes in other apps: choose BM Keyboard as Android's spell checker
 Swipe Space Bar to Move Cursor
 Slide along the space bar to move the cursor without holding first
 Swipe Left on ⌫ to Delete Words
@@ -165,11 +165,11 @@ Version {0} is available.\n\n{1}
 Update Now
 Later
 Browser
-iOS Keyboard is up to date ({0})
+BM Keyboard is up to date ({0})
 Latest Version Installed
 You have the latest version ({0}). Would you like to reinstall or update from the latest build?
 Reinstall
-iOS Keyboard is up to date (v{0})
+BM Keyboard is up to date (v{0})
 Check failed
 Unable to check updates: {0}
 Automatic Updates
@@ -189,7 +189,7 @@ Open Fork
 Legal
 Not affiliated with Apple Inc.
 Disclaimer
-iOS Keyboard for Android is an independent, unofficial open-source project. It is not made, endorsed or sponsored by Apple Inc.\n\nApple, iOS, iPhone, Siri, Apple Intelligence and Liquid Glass are trademarks of Apple Inc. and are used only to describe the style this keyboard follows.\n\nThe code, icons and the round Writing Tools symbol are original work, not Apple assets. Writing Tools uses your own Google Gemini key and is not Apple Intelligence.\n\nProvided as is, without warranty (Apache License 2.0).
+BM Keyboard for Android is an independent, unofficial open-source project. It is not made, endorsed or sponsored by Apple Inc.\n\nApple, iOS, iPhone, Siri, Apple Intelligence and Liquid Glass are trademarks of Apple Inc. and are used only to describe the style this keyboard follows.\n\nThe code, icons and the round Writing Tools symbol are original work, not Apple assets. Writing Tools uses your own Google Gemini key and is not Apple Intelligence.\n\nProvided as is, without warranty (Apache License 2.0).
 Full Text
 Version
 Open Source License
@@ -203,15 +203,15 @@ Pick {0} (e.g. after reinstalling)
 Backup Learned Data
 Saves learned vocabulary and habits to Documents/iOSKeyboard
 Backed up {0} learned items to Documents/iOSKeyboard
-Uninstall iOS Keyboard
+Uninstall BM Keyboard
 Safely uninstalls app with automatic data backup
-Uninstall iOS Keyboard?
+Uninstall BM Keyboard?
 Your learned vocabulary, autocorrect habits, and custom dictionaries will be safely backed up to Documents/iOSKeyboard so you will NOT lose them if you reinstall.\n\nProceed to uninstall?
 Backup & Uninstall
 Autocorrect data preserved. Launching uninstaller...
 Setup
 Done
-Turn on iOS Keyboard
+Turn on BM Keyboard
 Open Settings
 Choose it as your keyboard
 Choose
@@ -471,7 +471,7 @@ New update
 Installing…
 One permission needed
 Couldn't update
-Allow iOS Keyboard to install updates, then come back. The update continues by itself.
+Allow BM Keyboard to install updates, then come back. The update continues by itself.
 Update
 Allow
 Classic Android
@@ -518,7 +518,7 @@ Apple-style emoji inside the keyboard
 English is built in
 Word lists for your keyboards
 On-device translation; each language downloads when you first use it
-Set Up iOS Keyboard
+Set Up BM Keyboard
 The app is small. Pick what to download; you can change any of it later in Settings.
 iOS Emoji
 Autocorrect for Your Languages
@@ -552,7 +552,7 @@ Emoji font
 Word converter
 Autocorrect and predictions
 Not a Setup Link
-Copy a whole iOS Keyboard setup link (it starts with ioskeyboard://setup) and try again.
+Copy a whole BM Keyboard setup link (it starts with ioskeyboard://setup) and try again.
 Use This Setup?
 Settings: {0} · Key pictures: {1} · Custom layouts: {2}\n\nYour keyboard's look and layout are replaced. Your words, AI keys and clipboard stay as they are.
 Use Setup
@@ -570,10 +570,10 @@ Import a Setup
 Use a setup link someone sent you
 Paste the setup link:
 Import
-iOS Keyboard setup
+BM Keyboard setup
 Link copied
-My iOS Keyboard setup. Open this link on a phone with iOS Keyboard to use it:
-One link with your keyboard's look and layout. Anyone with iOS Keyboard can open it and use the same setup.
+My BM Keyboard setup. Open this link on a phone with BM Keyboard to use it:
+One link with your keyboard's look and layout. Anyone with BM Keyboard can open it and use the same setup.
 Settings: {0} (layout, rows, sounds, haptics, fonts, size)
 Custom layouts: {0}
 Key pictures: {0}
@@ -613,7 +613,7 @@ Typing
 Languages
 Tools
 About
-iOS Keyboard website
+BM Keyboard website
 Update available
 You're up to date
 No browser found

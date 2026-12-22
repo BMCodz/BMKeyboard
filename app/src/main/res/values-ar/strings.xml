@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">كيبورد BM</string>
+    <string name="ime_name">كيبورد BM</string>
+    <string name="settings_title">إعدادات كيبورد BM</string>
+    <string name="subtype_en_us">الإنجليزية (الولايات المتحدة)</string>
+    <string name="subtype_es_es">الإسبانية (Español)</string>
+    <string name="subtype_fr_fr">الفرنسية (Français)</string>
+    <string name="subtype_de_de">الألمانية (Deutsch)</string>
+    <string name="subtype_ru_ru">الروسية (Русский)</string>
+    <string name="subtype_ar">كيبورد آيفون بالـ AI</string>
+    <string name="section_activation">التفعيل</string>
+    <string name="section_appearance">المظهر</string>
+    <string name="section_audio_haptics">أصوات المفاتيح والاهتزاز</string>
+    <string name="section_typing">الكتابة والتصحيح التلقائي</string>
+    <string name="section_languages">اللغات والتخطيطات</string>
+    <string name="section_clipboard">مدير الحافظة</string>
+    <string name="section_translation">الترجمة الفورية</string>
+    <string name="section_about">حول والخصوصية</string>
+    <string name="enable_keyboard">تفعيل BM Keyboard</string>
+    <string name="enable_keyboard_desc">فعّل الكيبورد من إعدادات أندرويد</string>
+    <string name="select_keyboard">تبديل الكيبورد النشط</string>
+    <string name="select_keyboard_desc">خلي BM Keyboard هو الكيبورد الحالي</string>
+    <string name="theme_title">الثيم</string>
+    <string name="theme_system">زي النظام</string>
+    <string name="theme_light">iOS فاتح</string>
+    <string name="theme_dark">iOS غامق</string>
+    <string name="key_height">ارتفاع الكيبورد</string>
+    <string name="key_popups">معاينة المفتاح (المكبّر)</string>
+    <string name="key_popups_desc">يعرض الحرف مكبّرًا فوق إصبعك</string>
+    <string name="sound_enabled">أصوات المفاتيح</string>
+    <string name="sound_volume">مستوى صوت المفاتيح</string>
+    <string name="haptics_enabled">الاهتزاز</string>
+    <string name="haptics_strength">قوة اهتزاز Taptic Engine</string>
+    <string name="autocorrect">التصحيح التلقائي</string>
+    <string name="predictive_text">شريط التنبؤ</string>
+    <string name="gesture_typing">الكتابة بالسحب</string>
+    <string name="double_space_period">مسافتين = نقطة</string>
+    <string name="spacebar_trackpad">شريط المسافة للتحكم في المؤشر</string>
+    <string name="spacebar_trackpad_desc">اضغط مطوّل على المسافة واسحب لتحريك المؤشر</string>
+    <string name="clipboard_history">سجل الحافظة</string>
+    <string name="clipboard_auto_suggest">اقترح آخر نص منسوخ في الشريط</string>
+    <string name="clear_clipboard">مسح سجل الحافظة</string>
+    <string name="translation_enabled">أداة الترجمة الفورية</string>
+    <string name="translation_target">لغة الترجمة الافتراضية</string>
+    <string name="translation_endpoint">عنوان LibreTranslate API</string>
+    <string name="privacy_title">سياسة الخصوصية</string>
+    <string name="privacy_desc">BM Keyboard بيعمل إيه بالنص اللي بتكتبه، وفين بياناتك بتفضل، والمزايا القليلة اللي بتستخدم الإنترنت. مفيش تحليلات ولا تتبع.</string>
+    <string name="version_title">الإصدار</string>
+    <string name="license_title">التراخيص</string>
+</resources>

@@ -31,15 +31,15 @@ val copyRobolectricJars = tasks.register<Sync>("copyRobolectricJars") {
 }
 
 android {
-    namespace = "org.iosclone.keyboard"
+    namespace = "com.bmcodz.keyboard"
     compileSdk = 35
 
     defaultConfig {
-        applicationId = "org.iosclone.keyboard"
+        applicationId = "com.bmcodz.keyboard"
         minSdk = 26
         targetSdk = 35
-        versionCode = 26
-        versionName = "1.6.3"
+        versionCode = 1
+        versionName = "1.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables {
@@ -95,6 +95,14 @@ android {
     // inflated into RAM every time the emoji keyboard opens.
     androidResources {
         noCompress += listOf("ttf")
+    }
+
+    // Lint's release check crashes on this toolchain (AGP 8.5.2 with Gradle 9.2.1:
+    // "Already disposed: MessageBus" in lintVitalAnalyzeRelease). Lint is a check, not
+    // part of the APK, so release builds do not run it. Run `gradlew lint` when you want it.
+    lint {
+        checkReleaseBuilds = false
+        abortOnError = false
     }
 
     // One APK per phone type (64-bit arm64 for almost every phone since 2017, 32-bit

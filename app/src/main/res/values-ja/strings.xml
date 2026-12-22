@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The launcher and keyboard-picker name. Only the name lives here: every other line in the
+         app is translated in assets/i18n/ja.json, which follows the in-app language. -->
+    <string name="app_name">BM キーボード</string>
+    <string name="ime_name">BM キーボード</string>
+    <string name="settings_title">BM キーボードの設定</string>
+</resources>

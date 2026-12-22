@@ -19,5 +19,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "iOSKeyboard-Android"
+rootProject.name = "BMKeyboard-Android"
 include(":app")

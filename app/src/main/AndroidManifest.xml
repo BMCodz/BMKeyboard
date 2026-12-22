@@ -9,20 +9,27 @@
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <!-- Microphone permission for voice dictation -->
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
-    <!-- In-app APK update installation permission -->
-    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
-    <!-- Silent self-updates on Android 12+ (only when we are the installer of record) -->
-    <uses-permission android:name="android.permission.UPDATE_PACKAGES_WITHOUT_USER_ACTION" />
-    <!-- Remove an old, differently-signed copy before reinstalling (signature conflict) -->
-    <uses-permission android:name="android.permission.REQUEST_DELETE_PACKAGES" />
     <!-- "Update ready" notifications from the background auto-updater -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <!-- Keeps the periodic update check scheduled across reboots -->
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <!-- Brings Settings back to the front once the keyboard has been switched on in Android's
+         own keyboard list, instead of leaving him there to find his way back. A normal
+         permission: nothing is asked of the user. -->
+    <uses-permission android:name="android.permission.REORDER_TASKS" />
+
+    <!-- v8.14: reads WhatsApp's sticker folders straight from Android/media when the user allows
+         "All files access". Without it the app falls back to the Storage Access Framework folder
+         grant, so this is a fast path, not a requirement. -->
+    <uses-permission android:name="android.permission.MANAGE_EXTERNAL_STORAGE" />
 
     <!-- Android 11+ Package Visibility Queries for zFont 3 & SpeechRecognizer RecognitionService -->
     <queries>
         <package android:name="com.htetznaing.zfont2" />
+        <!-- v7.92: the sticker-pack intent has to be resolved against WhatsApp, and on Android 11+
+             an app that is not declared here is invisible to the resolver. -->
+        <package android:name="com.whatsapp" />
+        <package android:name="com.whatsapp.w4b" />
         <intent>
             <action android:name="android.intent.action.VIEW" />
             <data android:mimeType="font/ttf" />
@@ -37,19 +44,35 @@
     </queries>
 
     <application
-        android:allowBackup="true"
+        android:name=".BMKApplication"
+        android:allowBackup="false"
         android:usesCleartextTraffic="true"
+        android:networkSecurityConfig="@xml/network_security_config"
         android:largeHeap="true"
         android:hasFragileUserData="true"
         android:icon="@mipmap/ic_launcher"
         android:label="@string/app_name"
-        android:roundIcon="@mipmap/ic_launcher"
+        android:roundIcon="@mipmap/ic_launcher_round"
         android:supportsRtl="true"
-        android:theme="@style/Theme.IOSKeyboard">
+        android:theme="@style/Theme.BMKKeyboard">
+
+        <!-- Crash report (v7.29). Its own process, its own task, never in Recents: the keyboard's
+             process is already dying when it is started, and an activity in that process would
+             never get to draw. It is not exported and nothing else can start it. -->
+        <activity
+            android:name=".crash.BMKCrashReportActivity"
+            android:label="@string/app_name"
+            android:theme="@style/Theme.BMKKeyboard"
+            android:exported="false"
+            android:process=":crash"
+            android:taskAffinity=""
+            android:launchMode="singleInstance"
+            android:excludeFromRecents="true"
+            android:noHistory="true" />
 
         <!-- Input Method Service -->
         <service
-            android:name=".service.IOSInputMethodService"
+            android:name=".service.BMKInputMethodService"
             android:label="@string/ime_name"
             android:permission="android.permission.BIND_INPUT_METHOD"
             android:exported="true">
@@ -63,7 +86,7 @@
 
         <!-- System spell checker (red underlines + fixes in apps) -->
         <service
-            android:name=".spell.IOSSpellCheckerService"
+            android:name=".spell.BMKSpellCheckerService"
             android:label="@string/ime_name"
             android:permission="android.permission.BIND_TEXT_SERVICE"
             android:exported="true">
@@ -77,27 +100,95 @@
 
         <!-- Settings & Configuration Activity -->
         <activity
-            android:name=".settings.KeyCustomizationActivity"
+            android:name=".settings.BMKKeyCustomizationActivity"
             android:exported="false"
             android:label="Customize Keys"
-            android:theme="@style/Theme.IOSKeyboard.Settings" />
+            android:screenOrientation="portrait"
+            android:theme="@style/Theme.BMKKeyboard.Settings" />
 
         <activity
-            android:name=".settings.SettingsActivity"
+            android:name=".settings.BMKSettingsActivity"
             android:label="@string/settings_title"
-            android:theme="@style/Theme.IOSKeyboard.Settings"
+            android:theme="@style/Theme.BMKKeyboard.Settings"
+            android:screenOrientation="portrait"
             android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
-            <!-- Share links: ioskeyboard://setup?d=… opens the import card -->
+<!-- Share links: bmk://setup?d=… opens the import card -->
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
-                <data android:scheme="ioskeyboard" android:host="setup" />
+                <data android:scheme="bmk" android:host="setup" />
             </intent-filter>
+            <!-- Shortcut files (.bmkshortcuts / .bmkwords) opened from a file manager, a download
+                 or a chat. No "*/*" data element anywhere on this activity: inside one filter the
+                 mime types are unioned, so a wildcard would offer BM Keyboard for every file.
+                 One filter per type axis, because a filter's type set applies to all of it — an
+                 element with no mimeType in the same filter as an octet-stream element would still
+                 only match octet-stream, so "any reported type" needs its own filter.
+                 android:priority does nothing for ACTION_VIEW; ranking comes from the exact mime
+                 match, which outranks the wildcard handlers file managers declare. -->
+            <intent-filter android:label="Import Shortcuts">
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:scheme="content" android:host="*" android:mimeType="application/x-bmkshortcuts" />
+                <data android:scheme="file" android:host="*" android:mimeType="application/x-bmkshortcuts" />
+            </intent-filter>
+            <intent-filter android:label="Import Shortcuts">
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:scheme="content" android:host="*" android:mimeType="application/octet-stream" android:pathPattern=".*bmkshortcuts" />
+                <data android:scheme="content" android:host="*" android:mimeType="application/octet-stream" android:pathPattern=".*bmkwords" />
+            </intent-filter>
+            <intent-filter android:label="Import Shortcuts">
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:scheme="content" android:host="*" android:pathPattern=".*bmkshortcuts" />
+                <data android:scheme="content" android:host="*" android:pathPattern=".*bmkwords" />
+            </intent-filter>
+            <intent-filter android:label="Import Shortcuts">
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:scheme="file" android:host="*" android:mimeType="application/octet-stream" android:pathPattern=".*bmkshortcuts" />
+                <data android:scheme="file" android:host="*" android:mimeType="application/octet-stream" android:pathPattern=".*bmkwords" />
+            </intent-filter>
+            <intent-filter android:label="Import Shortcuts">
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:scheme="file" android:host="*" android:pathPattern=".*bmkshortcuts" />
+                <data android:scheme="file" android:host="*" android:pathPattern=".*bmkwords" />
+            </intent-filter>
+            <!-- The hand-off shape (v7.39c): a content:// URI from a chat carries no file name at
+                 all, so no pathPattern can see it. This filter matches the reported type only, with
+                 no host and no path. It costs the app an "Open with" row for every unknown-type file
+                 (a zip, for one), which is the price of a file whose name never reaches us. If that
+                 turns out to be too much, drop THIS filter and keep the path ones. -->
+            <intent-filter android:label="Import Shortcuts">
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:scheme="content" android:mimeType="application/octet-stream" />
+                <data android:scheme="content" android:mimeType="application/x-bmkshortcuts" />
+                <data android:scheme="file" android:mimeType="application/octet-stream" />
+            </intent-filter>
+
+            <!-- A file shared to the app: long-press in a chat, Share, BM Keyboard. Same
+                 confirm-then-import flow as tapping the file (v7.42). -->
+            <intent-filter android:label="Import Shortcuts">
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="application/x-bmkshortcuts" />
+                <data android:mimeType="application/octet-stream" />
+            </intent-filter>
+            <intent-filter android:label="Import Shortcuts">
+                <action android:name="android.intent.action.SEND_MULTIPLE" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="application/x-bmkshortcuts" />
+                <data android:mimeType="application/octet-stream" />
+            </intent-filter>
+
             <!-- A message with a setup link shared to the app -->
             <intent-filter>
                 <action android:name="android.intent.action.SEND" />
@@ -108,17 +199,13 @@
 
         <!-- Transparent Activity for Dictation Audio Permission Request -->
         <activity
-            android:name=".dictation.DictationPermissionActivity"
+            android:name=".dictation.BMKDictationPermissionActivity"
             android:theme="@android:style/Theme.Translucent.NoTitleBar"
             android:exported="false" />
 
         <!-- In-app updater: install results + periodic background check -->
-        <receiver
-            android:name=".settings.UpdateInstallReceiver"
-            android:exported="false" />
-
         <service
-            android:name=".settings.UpdateJobService"
+            android:name=".settings.BMKUpdateJobService"
             android:permission="android.permission.BIND_JOB_SERVICE"
             android:exported="false" />
 
@@ -132,6 +219,19 @@
                 android:name="android.support.FILE_PROVIDER_PATHS"
                 android:resource="@xml/file_paths" />
         </provider>
+
+        <!--
+            The packs this app owns, read by WhatsApp (v7.89). WhatsApp asks this provider for the
+            list of packs, the stickers of a pack, and the bytes of each sticker and its sound;
+            com.whatsapp.sticker.READ is the permission it holds. Exported because WhatsApp is a
+            different app, and read-only: nothing here writes anything.
+        -->
+        <provider
+            android:name=".stickers.whatsapp.BMKStickerContentProvider"
+            android:authorities="${applicationId}.stickercontentprovider"
+            android:enabled="true"
+            android:exported="true"
+            android:readPermission="com.whatsapp.sticker.READ" />
 
     </application>
 

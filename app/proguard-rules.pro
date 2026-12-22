@@ -1,11 +1,11 @@
-# ProGuard / R8 rules for iOS Keyboard
+# ProGuard / R8 rules for BM Keyboard
 
 # Input method service, activities, receivers and job services are kept through the
 # manifest. Keep the data models that are (de)serialised or compared by field.
--keepclassmembers class org.iosclone.keyboard.emoji.** { *; }
--keepclassmembers class org.iosclone.keyboard.layout.** { *; }
--keepclassmembers class org.iosclone.keyboard.clipboard.** { *; }
--keepclassmembers enum org.iosclone.keyboard.** { *; }
+-keepclassmembers class com.bmcodz.keyboard.emoji.** { *; }
+-keepclassmembers class com.bmcodz.keyboard.layout.** { *; }
+-keepclassmembers class com.bmcodz.keyboard.clipboard.** { *; }
+-keepclassmembers enum com.bmcodz.keyboard.** { *; }
 
 # Coroutines debug metadata is not needed at runtime.
 -dontwarn kotlinx.coroutines.debug.**

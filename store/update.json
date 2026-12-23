@@ -1,7 +1,7 @@
 {
-  "version": "1.0",
+  "version": "1.0.0",
   "title": "Update available",
-  "message": "Set this file's version to the new version number when you publish a build, and put the APK or the page in url.",
+  "message": "The Store is open: 22 themes, 17 fonts, 7 sounds and 14 sticker packs.\nالمتجر اتفتح: ٢٢ ثيم، ١٧ خط، ٧ أصوات، و ١٤ باك ستيكرز.",
   "url": "https://bmcodz.github.io/BMKeyboard/",
-  "mandatory": true
+  "mandatory": false
 }

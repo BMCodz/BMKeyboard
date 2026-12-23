@@ -6,7 +6,7 @@
    ▸▸ لينك التحميل: غيّر السطر اللي تحت بس.
    كل أزرار التحميل في الصفحة بتاخد اللينك من هنا.
    ------------------------------------------------------------ */
-const DOWNLOAD_URL = "https://github.com/BMCodz/bm-keyboard-store";
+const DOWNLOAD_URL = "https://github.com/BMCodz/BMKeyboard";
 
 (function () {
   "use strict";

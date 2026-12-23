@@ -1,28 +1,48 @@
 {
   "items": [
     {
-      "id": "welcome-v1",
-      "title": "Welcome to BMKeyboard",
-      "subtitle": "New themes, stickers, and a redesigned Settings screen.",
+      "id": "store-open-v1",
+      "title": "The Store is open",
+      "subtitle": "22 themes, 17 fonts, 7 sounds and 14 sticker packs, one tap each.",
+      "titleAr": "المتجر اتفتح",
+      "subtitleAr": "٢٢ ثيم، ١٧ خط، ٧ أصوات، و ١٤ باك ستيكرز، كل واحد بضغطة.",
       "actionType": "url",
-      "actionTarget": "https://github.com/BMCodz",
-      "actionLabel": "Learn More"
+      "actionTarget": "https://bmcodz.github.io/BMKeyboard/",
+      "actionLabel": "Open the Store",
+      "actionLabelAr": "افتح المتجر"
     },
     {
       "id": "sticker-packs-v1",
-      "title": "New Sticker Packs",
-      "subtitle": "Cat Memes, Pixel Art, Space Adventure and more in the Store.",
+      "title": "Egyptian sticker packs",
+      "subtitle": "ردود مصرية، مبروك وعقبالك، أكل مصري، مزاج اليوم، كياتة ودفا، and Cuppy V1 to V3.",
+      "titleAr": "باكات ستيكرز مصرية",
+      "subtitleAr": "ردود مصرية، مبروك وعقبالك، أكل مصري، مزاج اليوم، كياتة ودفا، و Cuppy من الأول للتالت.",
       "actionType": "store_tab",
       "actionTarget": "stickers",
-      "actionLabel": "Open Stickers"
+      "actionLabel": "Open Stickers",
+      "actionLabelAr": "افتح الستيكرز"
     },
     {
-      "id": "custom-bg-tip",
-      "title": "Custom Background",
-      "subtitle": "Set your own photo behind the keys.",
+      "id": "shortcut-packs-v1",
+      "title": "Shortcut packs",
+      "subtitle": "مصري سريع، زخرفة عربي، and English Quick: ready-made shortcuts for the keyboard.",
+      "titleAr": "باكات الاختصارات",
+      "subtitleAr": "مصري سريع، زخرفة عربي، و English Quick: اختصارات جاهزة للكيبورد.",
+      "actionType": "setting",
+      "actionTarget": "words",
+      "actionLabel": "Open Text Replacement",
+      "actionLabelAr": "افتح استبدال النص"
+    },
+    {
+      "id": "settings-redesign-v1",
+      "title": "Settings, redrawn",
+      "subtitle": "One row per idea, an icon on every row, and the account card at the top.",
+      "titleAr": "الإعدادات بشكل جديد",
+      "subtitleAr": "صف لكل فكرة، أيقونة على كل صف، وكارت الحساب فوق.",
       "actionType": "setting",
       "actionTarget": "appearance",
-      "actionLabel": "Open Appearance"
+      "actionLabel": "Open Appearance",
+      "actionLabelAr": "افتح المظهر"
     }
   ]
 }

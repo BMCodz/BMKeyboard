@@ -26,7 +26,7 @@ mockups/                ملفات الموك-أب الأصلية (اختيار�
 افتح `assets/js/main.js` وغيّر أول سطر:
 
 ```js
-const DOWNLOAD_URL = "https://github.com/BMCodz/bm-keyboard-store";
+const DOWNLOAD_URL = "https://github.com/BMCodz/BMKeyboard";
 ```
 
 كل أزرار التحميل في الصفحة بتاخد اللينك من السطر ده.
@@ -110,7 +110,7 @@ Nothing is loaded from the internet: system fonts only, no framework, no CDN, no
 Open `assets/js/main.js` and edit the first line:
 
 ```js
-const DOWNLOAD_URL = "https://github.com/BMCodz/bm-keyboard-store";
+const DOWNLOAD_URL = "https://github.com/BMCodz/BMKeyboard";
 ```
 
 Every download button on the page takes its `href` from that constant.

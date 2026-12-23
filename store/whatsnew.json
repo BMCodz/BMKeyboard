@@ -3,9 +3,9 @@
     {
       "id": "store-open-v1",
       "title": "The Store is open",
-      "subtitle": "22 themes, 17 fonts, 7 sounds and 14 sticker packs, one tap each.",
+      "subtitle": "22 themes, 17 fonts, 7 sounds and 9 sticker packs, one tap each.",
       "titleAr": "المتجر اتفتح",
-      "subtitleAr": "٢٢ ثيم، ١٧ خط، ٧ أصوات، و ١٤ باك ستيكرز، كل واحد بضغطة.",
+      "subtitleAr": "٢٢ ثيم، ١٧ خط، ٧ أصوات، و ٩ باك ستيكرز، كل واحد بضغطة.",
       "actionType": "url",
       "actionTarget": "https://bmcodz.github.io/BMKeyboard/",
       "actionLabel": "Open the Store",
@@ -14,9 +14,9 @@
     {
       "id": "sticker-packs-v1",
       "title": "Egyptian sticker packs",
-      "subtitle": "ردود مصرية، مبروك وعقبالك، أكل مصري، مزاج اليوم، كياتة ودفا، and Cuppy V1 to V3.",
+      "subtitle": "ردود مصرية، مبروك وعقبالك، أكل مصري، مزاج اليوم، وكياتة ودفا.",
       "titleAr": "باكات ستيكرز مصرية",
-      "subtitleAr": "ردود مصرية، مبروك وعقبالك، أكل مصري، مزاج اليوم، كياتة ودفا، و Cuppy من الأول للتالت.",
+      "subtitleAr": "ردود مصرية، مبروك وعقبالك، أكل مصري، مزاج اليوم، وكياتة ودفا.",
       "actionType": "store_tab",
       "actionTarget": "stickers",
       "actionLabel": "Open Stickers",
